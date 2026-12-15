@@ -56,6 +56,8 @@ def sloj(kind, layer, seed, dan, prazno=False):
     raise ValueError(layer)
 
 
+# релативна путања важи у односу на фасциклу из које је тест покренут (тест после мења радну фасциклу)
+TEST_JAVNO = Path(os.environ['RAJAC_TEST_JAVNO']).resolve() if os.environ.get('RAJAC_TEST_JAVNO') else None
 SP_SCD_MAX = 181  # тест 19 спушта на 50: сезона без иједног пиксела са SCD ≥ 60
 
 
@@ -280,7 +282,7 @@ def main():
             print('PASS 12 ostecena baza zaustavlja rad; vracanje iz rezerve')
             dodatni(td, dest, kat, s3, run)
             if os.environ.get('RAJAC_TEST_JAVNO'):  # јавни изводи теста за проверу веб страница (testovi/test_veb.py)
-                shutil.copytree(dest / 'javno', os.environ['RAJAC_TEST_JAVNO'], dirs_exist_ok=True)
+                shutil.copytree(dest / 'javno', TEST_JAVNO, dirs_exist_ok=True)
         finally:
             os.chdir(cwd)
     print('SVI TESTOVI PROSLI')

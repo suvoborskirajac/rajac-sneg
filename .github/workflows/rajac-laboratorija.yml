@@ -109,9 +109,9 @@ jobs:
       - name: Provera veb stranica (PHP bela lista, atlas u jsdom-u)
         run: |
           npm install --prefix "$RUNNER_TEMP/jsd" --no-audit --no-fund --silent jsdom@24 > /dev/null
-          rm -rf test-javno
-          RAJAC_TEST_JAVNO=test-javno python testovi/test_operativni.py > /dev/null 2>&1
-          NODE_PATH="$RUNNER_TEMP/jsd/node_modules" python testovi/test_veb.py test-javno
+          rm -rf "$RUNNER_TEMP/test-javno"
+          RAJAC_TEST_JAVNO="$RUNNER_TEMP/test-javno" python testovi/test_operativni.py > /dev/null 2>&1
+          NODE_PATH="$RUNNER_TEMP/jsd/node_modules" python testovi/test_veb.py "$RUNNER_TEMP/test-javno"
       - name: Vracanje privremenog odredista iz prethodnog artefakta
         if: env.ODREDISTE == 'artefakt' && env.MODE != 'katalog'
         env:
