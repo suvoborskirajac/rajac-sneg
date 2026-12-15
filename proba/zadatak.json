@@ -1,1 +1,1 @@
-{"mode": "provera", "odrediste": "artefakt", "from_date": "", "to_date": "", "limit": "400", "napomena": "v2: provera SHA svih datoteka posle uvoza istorije"}
+{"mode": "daily", "odrediste": "artefakt", "from_date": "", "to_date": "", "limit": "400", "napomena": "v2: redovan dnevni rad posle uvoza istorije"}
