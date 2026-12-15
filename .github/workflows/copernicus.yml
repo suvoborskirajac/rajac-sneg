@@ -12,47 +12,90 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Instalacija Python okruzenja
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Instalacija S3 biblioteke
-        run: python3 -m pip install boto3
+        run: python -m pip install boto3
 
       - name: Provera pristupa podacima o snegu
         env:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import os
           import boto3
           from botocore.config import Config
+          from botocore.exceptions import ClientError
+
+          access_key = os.environ["CDSE_ACCESS_KEY"].strip()
+          secret_key = os.environ["CDSE_SECRET_KEY"].strip()
+
+          if not access_key or not secret_key:
+              raise SystemExit("Nedostaju S3 kljucevi.")
+
+          if any(c.isspace() for c in access_key + secret_key):
+              raise SystemExit("Kljucevi sadrze nedozvoljene razmake.")
 
           s3 = boto3.client(
               "s3",
               endpoint_url="https://eodata.dataspace.copernicus.eu",
-              aws_access_key_id=os.environ["CDSE_ACCESS_KEY"],
-              aws_secret_access_key=os.environ["CDSE_SECRET_KEY"],
+              aws_access_key_id=access_key,
+              aws_secret_access_key=secret_key,
               region_name="default",
-              config=Config(s3={"addressing_style": "path"})
+              config=Config(
+                  signature_version="s3v4",
+                  s3={"addressing_style": "path"},
+                  connect_timeout=30,
+                  read_timeout=60,
+                  retries={"max_attempts": 3}
+              )
           )
 
-          prefix = (
-              "CLMS/bio-geophysical/snow_cover_extent/"
-              "clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2/"
-          )
+          try:
+              result = s3.list_objects_v2(
+                  Bucket="eodata",
+                  Prefix="CLMS/",
+                  Delimiter="/",
+                  MaxKeys=10
+              )
 
-          result = s3.list_objects_v2(
-              Bucket="eodata",
-              Prefix=prefix,
-              MaxKeys=5
-          )
+              print("S3 PRISTUP USPESAN")
 
-          print("S3 PRISTUP USPESAN")
+              for item in result.get("CommonPrefixes", []):
+                  print(item["Prefix"])
 
-          files = result.get("Contents", [])
-          if not files:
-              raise SystemExit("Kolekcija nije pronadjena.")
+              prefix = (
+                  "CLMS/bio-geophysical/snow_cover_extent/"
+                  "clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2/"
+              )
 
-          for obj in files:
-              print(obj["Key"], obj["Size"], "bytes")
+              result = s3.list_objects_v2(
+                  Bucket="eodata",
+                  Prefix=prefix,
+                  MaxKeys=5
+              )
 
-          print("PRONADJENI PODACI O SNEGU - 20 m")
+              files = result.get("Contents", [])
+
+              if files:
+                  for obj in files:
+                      print(obj["Key"], obj["Size"], "bytes")
+
+                  print("PRONADJENI PODACI O SNEGU - 20 m")
+              else:
+                  print("S3 PRISTUP RADI.")
+                  print("Potrebno je proveriti putanju kolekcije.")
+                  print("PODACI O SNEGU JOS NISU PRONADJENI.")
+
+          except ClientError as e:
+              print("S3 GRESKA:", e.response["Error"]["Code"])
+              raise SystemExit(1) from None
+
+          except Exception as e:
+              print("GRESKA:", type(e).__name__)
+              raise SystemExit(1) from None
           PY
