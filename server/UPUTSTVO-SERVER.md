@@ -55,7 +55,7 @@ https://github.com/suvoborskirajac/rajac-sneg/settings/secrets/actions → New r
 - https://piorajac.rs/meteoroloski-servis/snezni-pokrivac-proba/atlas.html (интерактивни атлас)
 
 `podaci.php` чита само белу листу изведених датотека из `snezna-laboratorija/javno/`
-(слојеве старијих сезона из `snezna-laboratorija/atlas/`) и само ако се поклапају са SHA-256 маркером.
+(слојеве старијих сезона из пакета `snezna-laboratorija/atlas/atlas-YYYY-YYYY.zip`, потребан PHP додатак zip који cPanel има подразумевано) и само ако се поклапају са SHA-256 маркером.
 Ако је приватна фасцикла на другом месту, копирати `podesavanje-primer.php` у `podesavanje.php` и уписати путању (без лозинки).
 Странице имају `noindex`. Leaflet је у фасцикли `leaflet/`, без спољних библиотека; једино спољно је подлога Esri World Imagery.
 Постојећи `/amsrajac/sneg/` и метеоролошки сервис се не мењају.

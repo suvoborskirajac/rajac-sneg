@@ -31,9 +31,36 @@ if (!preg_match($dozvoljeno, $f)) {
 }
 
 $put = rtrim($koren, '/') . '/' . $f;
-// Слојеви атласа старијих сезона се преносе у суседну фасциклу atlas/ (ван javno/).
+// Слојеви атласа старијих сезона: један проверени ZIP по сезони у суседној фасцикли atlas/.
 if (strpos($f, 'sloj-') === 0 && !is_file($put)) {
-    $put = dirname(rtrim($koren, '/')) . '/atlas/' . $f;
+    $g = (int)substr($f, 5, 4);
+    $m = (int)substr($f, 10, 2);
+    $pocetak = $m >= 9 ? $g : $g - 1;
+    $zip = dirname(rtrim($koren, '/')) . '/atlas/atlas-' . $pocetak . '-' . ($pocetak + 1) . '.zip';
+    if (!is_file($zip) || !is_file($zip . '.sha256') || !class_exists('ZipArchive')) {
+        odbij(404, 'Слој још није постављен на сервер');
+    }
+    $oz = strtolower(trim(explode(' ', (string)file_get_contents($zip . '.sha256'))[0]));
+    if (!hash_equals($oz, hash_file('sha256', $zip))) {
+        odbij(503, 'Пакет слојева се управо ажурира; покушајте поново за минут');
+    }
+    $za = new ZipArchive();
+    $sadrzaj = $za->open($zip, ZipArchive::RDONLY) === true ? $za->getFromName($f) : false;
+    if ($sadrzaj === false || strncmp($sadrzaj, "\x89PNG", 4) !== 0) {
+        odbij(404, 'Слој за овај датум не постоји');
+    }
+    $etag = '"' . substr($oz, 0, 16) . '-' . substr(hash('sha256', $sadrzaj), 0, 16) . '"';
+    header('Content-Type: image/png');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: public, max-age=86400');
+    header('ETag: ' . $etag);
+    if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
+        http_response_code(304);
+        exit;
+    }
+    header('Content-Length: ' . (string)strlen($sadrzaj));
+    echo $sadrzaj;
+    exit;
 }
 $marker = $put . '.sha256';
 if (!is_file($put) || !is_file($marker)) {

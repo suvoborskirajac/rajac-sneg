@@ -169,6 +169,8 @@ def main():
             stari_srv = set()
             r = seli.seli(loc, nov(), at, ispis=lambda *a, **k: None)
             assert r['counts']['preneto'] > 5 and r['counts']['atlas_preneto'] == 1 and r['greske'] == ['logovi/bez-markera.txt: izvor bez ispravnog markera'], r
+            import zipfile as _z
+            assert _z.ZipFile(home / 'seli/atlas/atlas-2016-2017.zip').namelist() == ['sloj-2017-01-10-GFSC-qa1.png']
             assert len(list((home / 'seli/dnevni-proizvodi').glob('*.zip'))) == 3 and len(list((home / 'dnevni-proizvodi').glob('*.zip'))) == 2
             (loc / 'logovi' / 'bez-markera.txt').unlink()
             r2 = seli.seli(loc, nov(), at, ispis=lambda *a, **k: None)

@@ -21,7 +21,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: rajac-snezna-laboratorija
+  # proba samo cita artefakte, pa ne ceka operativni tok; prenos na server deli grupu sa njim
+  group: ${{ (github.event_name == 'push' || inputs.cilj == 'proba') && 'rajac-seli-proba' || 'rajac-snezna-laboratorija' }}
   cancel-in-progress: false
 
 jobs:

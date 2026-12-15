@@ -213,7 +213,8 @@ class FtpsOdrediste(Odrediste):
     def write_stream(self, folder, name, fileobj):
         self._cd(folder)
         self.f.storbinary('STOR ' + name, fileobj, blocksize=1024 * 1024)
-        self._cache.pop(folder, None)
+        if folder in self._cache:  # попис се допуњује, без новог NLST после сваког преноса
+            self._cache[folder].add(name)
 
     def hash(self, folder, name):
         self._cd(folder)
@@ -224,12 +225,15 @@ class FtpsOdrediste(Odrediste):
     def rename(self, folder, old, new):
         self._cd(folder)
         self.f.rename(old, new)
-        self._cache.pop(folder, None)
+        if folder in self._cache:
+            self._cache[folder].discard(old)
+            self._cache[folder].add(new)
 
     def delete(self, folder, name):
         self._cd(folder)
         self.f.delete(name)
-        self._cache.pop(folder, None)
+        if folder in self._cache:
+            self._cache[folder].discard(name)
 
 
 def iz_okruzenja(lokalno=None):
