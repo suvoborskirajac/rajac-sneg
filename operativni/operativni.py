@@ -26,6 +26,7 @@ from odrediste import iz_okruzenja, digest, require  # noqa: E402
 from ledger import Ledger, GOTOVO, sada, sezona  # noqa: E402
 
 OPERATIVNI_POCETAK = date(2026, 9, 1)
+POVRSINA_PIO_HA = 1768.23
 PROVERA_UNAZAD_DANA = 30
 ODATA = 'https://catalogue.dataspace.copernicus.eu/odata/v1/Products'
 DATASETS = {
@@ -35,7 +36,7 @@ DATASETS = {
 }
 # Верзије за које су QA правила проверена у историјској анализи. Нова верзија се архивира,
 # али анализа остаје блокирана док се не провери њен ATBD/PUM.
-PROVERENE_VERZIJE = {'FSC': '_V200', 'GFSC': '_V102'}
+PROVERENE_VERZIJE = {'FSC': '_V200', 'GFSC': '_V102', 'SP': '_V100'}
 AOI = 'POLYGON((20.10 44.04,20.35 44.04,20.35 44.24,20.10 44.24,20.10 44.04))'
 LIMIT_BAJTOVA = 12_000_000_000
 ATTR = ('Contains modified European Union Copernicus Land Monitoring Service information. '
@@ -153,22 +154,35 @@ def preuzmi_i_iseci(s3, kind, p, tmp, inputs, bounds, brojac):
     return root
 
 
+ALGORITAM_DATOTEKE = ('analiza_proizvoda.py', 'analiza_sp.py', 'atlas_boje.py')
+
+
 def analiziraj(raw, boundary, out, product_key, karte=True):
-    from analiza_proizvoda import run as analyze
-    alg = HERE.parent / 'analiza' / 'analiza_proizvoda.py'
+    with zipfile.ZipFile(raw) as z:
+        vrsta = json.loads(z.read('manifest.json'))['proizvod']
+    if vrsta == 'SP':
+        from analiza_sp import run as analyze
+    else:
+        from analiza_proizvoda import run as analyze
     with tempfile.TemporaryDirectory() as td:
         d = Path(td)
         result = analyze(raw, boundary, d, karte=karte)
         files = {p.name: digest(p) for p in sorted(d.iterdir()) if p.is_file()}
         (d / 'manifest_analize.json').write_text(json.dumps({
             'schema_version': 1, 'product_key': product_key, 'source_zip': raw.name, 'source_sha256': digest(raw),
-            'algorithm_sha256': digest(alg), 'files': files}, ensure_ascii=False, indent=2), encoding='utf-8')
+            'algorithm_sha256': algoritam(dug=True), 'files': files}, ensure_ascii=False, indent=2), encoding='utf-8')
         pack(d, out)
     return result
 
 
-def algoritam():
-    return digest(HERE.parent / 'analiza' / 'analiza_proizvoda.py')[:16]
+def algoritam(dug=False):
+    """Отисак алгоритма: анализа FSC/GFSC, анализа SP, класе карата и слојева атласа.
+    Свака промена покреће поновну анализу из сачуваних пакета (без поновног преузимања)."""
+    h = hashlib.sha256()
+    for ime in ALGORITAM_DATOTEKE:
+        h.update(ime.encode() + b'\0' + bytes.fromhex(digest(HERE.parent / 'analiza' / ime)))
+    h.update(b'atlas.py\0' + bytes.fromhex(digest(HERE / 'atlas.py')))
+    return h.hexdigest() if dug else h.hexdigest()[:16]
 
 
 def obradi(kind, p, key, rec, dest, led, s3f, inputs, bounds, brojac, novi_mapovi):
@@ -177,7 +191,9 @@ def obradi(kind, p, key, rec, dest, led, s3f, inputs, bounds, brojac, novi_mapov
     zipname = key + '.zip'
     statname = key + '--qa-' + alg + '.zip'
     odblokirano = rec is not None and rec['stanje'] == 'blokirana_verzija' and kind in PROVERENE_VERZIJE and p['Name'].endswith(PROVERENE_VERZIJE[kind])
-    if rec is not None and rec['stanje'] in GOTOVO and not odblokirano and (rec['algoritam'] == alg or rec['stanje'] != 'arhivirano'):
+    # 'bez_analize' = SP сачуван пре него што је лабораторија добила SP анализу: сада се анализира из сачуваног пакета
+    if rec is not None and rec['stanje'] in GOTOVO and rec['stanje'] != 'bez_analize' and not odblokirano \
+            and (rec['algoritam'] == alg or rec['stanje'] != 'arhivirano'):
         if zipname in dest.names('dnevni-proizvodi') and zipname + '.sha256' in dest.names('dnevni-proizvodi'):
             return 'vec_sacuvano'
         led.azuriraj(key, stanje='nedostaje')  # датотека нестала са одредишта: поново из S3
@@ -196,25 +212,18 @@ def obradi(kind, p, key, rec, dest, led, s3f, inputs, bounds, brojac, novi_mapov
             ishod = 'novi_rasteri'
         sha = digest(out)
         led.azuriraj(key, sirovi_zip=zipname, sirovi_sha=sha, sirovi_bajtova=out.stat().st_size, greska=None)
-        if kind == 'SP':
-            led.azuriraj(key, stanje='bez_analize')
-            return ishod
         if not p['Name'].endswith(PROVERENE_VERZIJE[kind]):
             led.azuriraj(key, stanje='blokirana_verzija', greska='Nepotvrdjena verzija QA; raster sacuvan, analiza blokirana')
             return 'blokirana_verzija'
         stat = tmp / statname
         result = analiziraj(out, inputs / 'granica_radna.geojson', stat, key)
         import atlas
-        result['atlas'] = atlas.slojevi_iz_analize(stat, result['datum_proizvoda'], kind, novi_mapovi)
+        result['oznaka'] = atlas.oznaka(p['Name'], key)
+        result['atlas'] = atlas.slojevi_iz_analize(stat, result['datum_proizvoda'], kind, novi_mapovi, p['Name'], key)
+        result['karte'] = atlas.karte_iz_analize(stat, result['datum_proizvoda'], kind, novi_mapovi, p['Name'], key)
         dest.upload('rezultati-ulaz', stat)
         led.azuriraj(key, analiza_zip=statname, analiza_sha=digest(stat), algoritam=alg,
                      statistika=json.dumps(result, ensure_ascii=False, allow_nan=False), stanje='arhivirano')
-        with zipfile.ZipFile(stat) as z:
-            for nm in ('karta_raw.png', 'karta_qa1.png'):
-                t = tmp / ('mapa-' + nm)
-                t.write_bytes(z.read(nm))
-                kopija = Path(novi_mapovi) / f"karta-{result['datum_proizvoda']}-{kind}-{nm[6:-4]}.png"
-                shutil.copyfile(t, kopija)
         return ishod if ishod == 'novi_rasteri' else 'nove_analize'
 
 
@@ -269,7 +278,7 @@ def sacuvaj_knjigu(led, dest, local):
     snap.unlink()
 
 
-def uvoz_istorije(led, dest, folder, counts, failed):
+def uvoz_istorije(led, dest, folder, counts, failed, novi_mapovi=None):
     """Уписује обрађену историјску архиву (istorija-*.jsonl и пакете анализа) у јединствену базу."""
     redovi = 0
     for jl in sorted(folder.glob('istorija-*.jsonl')):
@@ -299,6 +308,12 @@ def uvoz_istorije(led, dest, folder, counts, failed):
                 failed.append({'product': r['katalog']['Name'], 'type': type(e).__name__, 'poruka': str(e)[:160]})
         led.db.commit()
     require(redovi > 0, 'Nema istorija-*.jsonl u ' + str(folder))
+    # карте и слојеви годишње фенологије (SP): мало датотека, иду директно у javno/
+    if novi_mapovi is not None:
+        for f in sorted(folder.glob('sp-javno/*.png')):
+            require(re.fullmatch(r'(karta|sloj)-\d{4}-09-01-SP-P1Y-V\d{3}-[0-9a-f]{8}-(scd|sco|scm|qa)\.png', f.name) is not None, 'Neocekivana datoteka ' + f.name)
+            shutil.copyfile(f, Path(novi_mapovi) / f.name)
+            counts['istorija_sp_slike'] += 1
     return 'partial' if failed else 'success'
 
 
@@ -309,7 +324,8 @@ def granica(inputs):
     from pyproj import Transformer
     g = shape(json.loads((inputs / 'granica_radna.geojson').read_text())['features'][0]['geometry'])
     q = transform(Transformer.from_crs(4326, 32634, always_xy=True).transform, g)
-    require(q.is_valid and 17e6 < q.area < 18.5e6, 'Neispravna granica')
+    # потврђена GIS површина ПИО: 1.768,23 ha (ПИО РАЈАЦ.kmz, „Граница заштићеног предела“; видети granica_meta.json)
+    require(q.is_valid and abs(q.area / 10000 - POVRSINA_PIO_HA) < 0.05, 'Neispravna granica: povrsina se ne slaze sa potvrdjenom GIS povrsinom')
     return q.buffer(1000).bounds
 
 
@@ -359,7 +375,7 @@ def rad(mode, inputs, lokalno=None, from_date=None, to_date=None, limit=400, vra
         try:
             if mode == 'istorija':
                 start, end = date(2016, 9, 1), datetime.now(timezone.utc).date() + timedelta(days=1)
-                status = uvoz_istorije(led, dest, Path(os.environ.get('RAJAC_ISTORIJA_DIR', 'istorija')), counts, failed)
+                status = uvoz_istorije(led, dest, Path(os.environ.get('RAJAC_ISTORIJA_DIR', 'istorija')), counts, failed, novi_mapovi)
             elif mode == 'provera':
                 start, end = OPERATIVNI_POCETAK, datetime.now(timezone.utc).date() + timedelta(days=1)
                 vec = {}

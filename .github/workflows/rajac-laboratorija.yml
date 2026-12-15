@@ -1,6 +1,9 @@
 name: RAJAC - Snezna laboratorija (operativni tok)
 on:
-  # Dnevni raspored se ukljucuje tek posle uspesnog prenosa na server i provere uvoza.
+  # Dnevni raspored se ukljucuje tek po odobrenju upravljaca (ukloniti # ispred dva reda).
+  # Dok server nije dostupan, raspored radi u privremenom rezimu: dopunjava bazu u GitHub paketu
+  # RAJAC-LAB-PROBNO-ODREDISTE (90 dana, besplatno za javni repozitorijum). Kada server proradi,
+  # u Settings > Secrets and variables > Actions > Variables postaviti RAJAC_RASPORED_ODREDISTE = server.
   # schedule:
   #   - cron: '23 7 * * *'
   # Probna izvrsenja: izmena proba/zadatak.json na grani laboratorija-proba (parametri se proveravaju).
@@ -34,6 +37,11 @@ on:
         required: false
         default: '400'
         type: string
+      prvo_pokretanje:
+        description: 'Dozvoli prazno privremeno odrediste (samo prvo pokretanje; inace se rad zaustavlja ako prethodni artefakt nedostaje)'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
   actions: read
@@ -61,6 +69,8 @@ jobs:
           IN_FROM: ${{ inputs.from_date }}
           IN_TO: ${{ inputs.to_date }}
           IN_LIMIT: ${{ inputs.limit }}
+          IN_PRVO: ${{ inputs.prvo_pokretanje }}
+          RAJAC_RASPORED_ODREDISTE: ${{ vars.RAJAC_RASPORED_ODREDISTE }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -68,17 +78,20 @@ jobs:
           if os.environ.get('GITHUB_EVENT_NAME') == 'push':
               z = json.loads(Path('proba/zadatak.json').read_text())
           elif os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
-              z = {'mode': 'daily', 'odrediste': 'server', 'from_date': '', 'to_date': '', 'limit': '400'}
+              # привремени режим је подразумеван док променљива не каже 'server'
+              z = {'mode': 'daily', 'odrediste': os.environ.get('RAJAC_RASPORED_ODREDISTE') or 'artefakt', 'from_date': '', 'to_date': '', 'limit': '400'}
           else:
               z = {'mode': os.environ['IN_MODE'], 'odrediste': os.environ['IN_ODREDISTE'], 'from_date': os.environ.get('IN_FROM', ''),
-                   'to_date': os.environ.get('IN_TO', ''), 'limit': os.environ.get('IN_LIMIT') or '400'}
+                   'to_date': os.environ.get('IN_TO', ''), 'limit': os.environ.get('IN_LIMIT') or '400',
+                   'prvo_pokretanje': os.environ.get('IN_PRVO') == 'true'}
           assert z['mode'] in ('katalog', 'daily', 'backfill', 'provera'), 'mode'
           assert z['odrediste'] in ('artefakt', 'server'), 'odrediste'
           for k in ('from_date', 'to_date'):
               assert z.get(k, '') == '' or re.fullmatch(r'20\d\d-\d\d-\d\d', z[k]), k
           assert re.fullmatch(r'\d{1,4}', str(z.get('limit', '400'))), 'limit'
           with open(os.environ['GITHUB_ENV'], 'a') as f:
-              f.write(f"MODE={z['mode']}\nODREDISTE={z['odrediste']}\nFROM_DATE={z.get('from_date', '')}\nTO_DATE={z.get('to_date', '')}\nLIMIT={z.get('limit', '400')}\n")
+              f.write(f"MODE={z['mode']}\nODREDISTE={z['odrediste']}\nFROM_DATE={z.get('from_date', '')}\nTO_DATE={z.get('to_date', '')}\nLIMIT={z.get('limit', '400')}\n"
+                      f"PRVO_POKRETANJE={'da' if z.get('prvo_pokretanje') is True else 'ne'}\n")
           print('PARAMETRI:', z)
           PY
       - name: Instalacija
@@ -88,10 +101,17 @@ jobs:
           python -m zipfile -e rajac-ulazi.zip ulazi
       - name: Provera bez mreze (lazni Copernicus i FTPS)
         run: |
+          python operativni/proveri_granicu.py --input ulazi --izlaz granica-provera.json > /dev/null && echo "PASS granica: 1.768,23 ha potvrdjeno prema GIS granici"
           python testovi/test_operativni.py > test-operativni.log 2>&1 || { tail -40 test-operativni.log; exit 1; }
           grep -E '^PASS|^SVI' test-operativni.log
           python testovi/test_ftps.py > test-ftps.log 2>&1 || { tail -40 test-ftps.log; exit 1; }
           grep -E '^PASS|^FTPS' test-ftps.log
+      - name: Provera veb stranica (PHP bela lista, atlas u jsdom-u)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/jsd" --no-audit --no-fund --silent jsdom@24 > /dev/null
+          rm -rf test-javno
+          RAJAC_TEST_JAVNO=test-javno python testovi/test_operativni.py > /dev/null 2>&1
+          NODE_PATH="$RUNNER_TEMP/jsd/node_modules" python testovi/test_veb.py test-javno
       - name: Vracanje privremenog odredista iz prethodnog artefakta
         if: env.ODREDISTE == 'artefakt' && env.MODE != 'katalog'
         env:
@@ -104,8 +124,11 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > prethodno.zip
             python -m zipfile -e prethodno.zip odrediste
             echo "Vraceno privremeno odrediste iz artefakta $id"
+          elif [[ "$PRVO_POKRETANJE" == "da" ]]; then
+            echo "Nema prethodnog privremenog odredista; prvo pokretanje je izricito dozvoljeno, pocinje prazno"
           else
-            echo "Nema prethodnog privremenog odredista; pocinje prazno"
+            echo "::error::Prethodno privremeno odrediste (RAJAC-LAB-PROBNO-ODREDISTE) nije pronadjeno. Rad se zaustavlja da se baza ne bi tiho pokrenula prazna."
+            exit 1
           fi
       - name: Operativni tok
         env:
@@ -160,3 +183,23 @@ jobs:
           retention-days: 90
           if-no-files-found: ignore
           include-hidden-files: false
+
+  ciscenje:
+    # Чува 5 најновијих примерака привременог одредишта; старије брише тек после успешног рада.
+    # Историјски пакети RAJAC-SNEG-* и RAJAC-ISTORIJA-* се овде никада не дирају.
+    needs: laboratorija
+    if: success()
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Brisanje starih primeraka privremenog odredista (zadrzava 5 najnovijih)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ids=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=RAJAC-LAB-PROBNO-ODREDISTE&per_page=100" \
+                --jq '[.artifacts[] | select(.expired==false)] | sort_by(.created_at) | reverse | .[5:] | .[].id')
+          for id in $ids; do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}" && echo "obrisan stari primerak $id"
+          done
+          echo "zadrzano: $(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=RAJAC-LAB-PROBNO-ODREDISTE&per_page=100" --jq '[.artifacts[] | select(.expired==false)] | length')"

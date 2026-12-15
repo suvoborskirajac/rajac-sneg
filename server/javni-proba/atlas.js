@@ -5,9 +5,14 @@
     nema_proizvoda: 'нема сателитског производа',
     nema_pouzdanih_osmatranja: 'нема поузданог осматрања (облаци, QA)',
     nedovoljno_osmatranja: 'осмотрено мање од 80 % парка',
-    bez_snega: 'без снега (испод 5 %)',
+    ispod_5_pct: 'снежна фракција испод 5 % (не значи сигурно без снега)',
+    bez_snega: 'снежна фракција испод 5 % (не значи сигурно без снега)', // назив из шеме 1
     delimicno: 'делимичан снег (5–50 %)',
     sneg: 'снег (50 % и више)'
+  };
+  const PRAVILA = {
+    dnevni: [['raw', 'пре QA филтра'], ['qa1', 'строга контрола квалитета']],
+    SP: [['scd', 'трајање снега (дана)'], ['sco', 'почетак најдужег снежног периода'], ['scm', 'крај најдужег снежног периода'], ['qa', 'квалитет процене трајања']]
   };
   const $ = id => document.getElementById(id);
   const el = (tag, attrs, text) => {
@@ -23,29 +28,99 @@
   const red = (dl, k, v) => { dl.append(el('dt', {}, k), el('dd', {}, v)); };
 
   const karta = L.map('karta', { zoomControl: true }).setView([44.10, 20.24], 13);
-  let sloj = null, meta = null, sezona = null, datumi = [];
+  let sloj = null, meta = null, sezona = null, datumi = [], rezim = null;
 
   function info(cvorovi) { $('info').replaceChildren(...cvorovi); }
 
-  function legenda(lg) {
+  function legenda(lg, sp) {
     const ul = el('ul', { class: 'legenda' });
     lg.klase.forEach(k => {
       const li = el('li');
-      li.append(el('span', { class: 'boja', style: 'background:' + k.boja }), document.createTextNode(k.opis));
+      const sr = sp && k.opis === 'нема податка';
+      li.append(el('span', { class: 'boja' + (sr ? ' srafura' : ''), style: sr ? '' : 'background:' + k.boja }), document.createTextNode(k.opis));
       ul.append(li);
     });
-    const li = el('li');
-    li.append(el('span', { class: 'boja srafura' }), document.createTextNode(lg.bez_osmatranja.opis));
-    ul.append(li);
-    $('legenda').replaceChildren(ul, el('p', { class: 'napomena' }, lg.jedinica + '. ' + lg.napomena));
+    if (lg.bez_osmatranja) {
+      const li = el('li');
+      li.append(el('span', { class: 'boja srafura' }), document.createTextNode(lg.bez_osmatranja.opis));
+      ul.append(li);
+    }
+    $('legenda').replaceChildren(ul, el('p', { class: 'napomena' }, lg.jedinica + (lg.napomena ? '. ' + lg.napomena : '.')));
+  }
+
+  function postaviPravila() {
+    const sp = $('proizvod').value === 'SP';
+    const novi = sp ? 'SP' : 'dnevni';
+    if (rezim === novi) return;
+    rezim = novi;
+    $('pravilo').replaceChildren(...PRAVILA[novi].map(([v, t]) => el('option', { value: v }, t)));
+    $('pravilo-naziv').textContent = sp ? 'Слој' : 'Квалитет';
+    ['datum', 'pre', 'posle'].forEach(id => { $(id).disabled = sp; });
+  }
+
+  function dodajSloj(a, opis) {
+    sloj = L.imageOverlay(P + encodeURIComponent(a.png), a.granice, { opacity: $('providnost').value / 100, alt: opis });
+    sloj.on('error', () => {
+      if (sloj) { karta.removeLayer(sloj); sloj = null; }
+      $('info').append(el('p', { class: 'oznaka upozorenje' }, 'Слој још није постављен на сервер.'));
+    });
+    if ($('vidljiv').checked) sloj.addTo(karta);
+  }
+
+  function prikaziSP() {
+    const pr = $('pravilo').value;
+    $('osmatranje-polje').hidden = true;
+    if (meta && meta.legende_SP && meta.legende_SP[pr]) legenda(meta.legende_SP[pr], true);
+    const sp = sezona && sezona.godisnji_SP;
+    if (!sp) {
+      info([el('p', { class: 'oznaka upozorenje' }, `За сезону ${sezona ? sezona.sezona : ''} нема годишњег SP производа у бази.`)]);
+      return;
+    }
+    const s = sp.pravila && sp.pravila.raw;
+    const dl = el('dl');
+    red(dl, 'Сезона', `${sp.sezona} (1. септембар – 31. август)`);
+    red(dl, 'Производ', 'SP · 20 m, годишња фенологија снега');
+    if (s) {
+      red(dl, 'Трајање снега, просек ПИО', `${broj(s.scd_dana.sredina)} дана (медијана ${broj(s.scd_dana.medijana, 0)}, P10–P90 ${broj(s.scd_dana.p10, 0)}–${broj(s.scd_dana.p90, 0)})`);
+      red(dl, 'Површина са ≥ 60 дана снега', `${broj(s.ha_scd_ge_60, 1)} ha`);
+      const o = s.pocetak_SCO || {}, k = s.kraj_SCM || {};
+      red(dl, 'Почетак најдужег периода', o.medijana_datum ? `медијана ${dmy(o.medijana_datum)} (P10–P90 ${dmy(o.p10_datum)} – ${dmy(o.p90_datum)})` : '— (нигде SCD ≥ 60 дана)');
+      red(dl, 'Крај најдужег периода', k.medijana_datum ? `медијана ${dmy(k.medijana_datum)} (P10–P90 ${dmy(k.p10_datum)} – ${dmy(k.p90_datum)})` : '— (нигде SCD ≥ 60 дана)');
+    }
+    const q = sp.kvalitet && sp.kvalitet.scd_qa_pct_povrsine;
+    if (q) red(dl, 'Квалитет (SCD-QA)', `висок ${broj(q['0'])} %, средњи ${broj(q['1'])} %, низак ${broj(q['2'])} %, минималан ${broj(q['3'])} %`);
+    const cvor = [dl];
+    if (sp.upozorenje) cvor.push(el('p', { class: 'napomena' }, sp.upozorenje));
+    const a = sp.atlas && sp.atlas[pr];
+    if (a) dodajSloj(a, `SP ${pr} ${sp.sezona}`);
+    else cvor.push(el('p', { class: 'napomena' }, 'Слој овог SP производа још није направљен.'));
+    info(cvor);
   }
 
   function prikazi() {
     if (sloj) { karta.removeLayer(sloj); sloj = null; }
-    const d = $('datum').value, vrsta = $('proizvod').value, pr = $('pravilo').value;
+    postaviPravila();
+    const vrsta = $('proizvod').value, pr = $('pravilo').value;
+    if (vrsta === 'SP') { prikaziSP(); return; }
+    if (meta) legenda(meta.legenda, false);
+    const d = $('datum').value;
     if (!sezona || !d) return;
     const dan = sezona.datumi[d];
-    const pro = dan && dan[vrsta] && dan[vrsta][0];
+    const lista = (dan && dan[vrsta]) || [];
+    // више осматрања истог дана: бира се засебно, ниједно не преписује друго
+    const osel = $('osmatranje');
+    let izbor = 0;
+    if (lista.length > 1) {
+      const pre = Number(osel.value) || 0;
+      osel.replaceChildren(...lista.map((p, i) => el('option', { value: String(i) },
+        (p.osmatranje_utc && p.osmatranje_utc.start_utc ? vreme(p.osmatranje_utc.start_utc) : 'осматрање ' + (i + 1)) + (p.oznaka ? ` · ${p.oznaka}` : ''))));
+      izbor = pre < lista.length ? pre : 0;
+      osel.value = String(izbor);
+      $('osmatranje-polje').hidden = false;
+    } else {
+      $('osmatranje-polje').hidden = true;
+    }
+    const pro = lista[izbor];
     if (!pro) {
       const drugi = dan ? Object.keys(dan).filter(k => k !== vrsta) : [];
       info([el('p', { class: 'oznaka upozorenje' }, `За ${dmy(d)} нема производа ${vrsta}.`),
@@ -57,9 +132,10 @@
     const dl = el('dl');
     red(dl, 'Датум производа', dmy(pro.datum_proizvoda));
     red(dl, 'Производ', `${vrsta} · ${pro.rezolucija_m || (vrsta === 'FSC' ? 20 : 60)} m`);
-    if (pro.osmatranje_utc && pro.osmatranje_utc.length) {
-      const o = pro.osmatranje_utc;
-      red(dl, 'Осматрање', o.length === 1 ? vreme(o[0]) : `${vreme(o[0])} – ${vreme(o[o.length - 1])}`);
+    if (lista.length > 1) red(dl, 'Осматрања тог дана', `${lista.length} (приказано ${izbor + 1}.)`);
+    const o = pro.osmatranje_utc; // {start_utc, end_utc, source}: за GFSC распон старости осматрања по пикселима
+    if (o && o.start_utc) {
+      red(dl, 'Осматрање', o.start_utc === o.end_utc ? vreme(o.start_utc) : `${vreme(o.start_utc)} – ${vreme(o.end_utc)}`);
     }
     if (s) {
       red(dl, 'Оцена дана', KLASA[s.klasa_dana] || s.klasa_dana);
@@ -75,23 +151,15 @@
     }
     const cvor = [dl];
     const a = pro.atlas && pro.atlas[pr];
-    if (!a) {
-      cvor.push(el('p', { class: 'napomena' }, 'Слој карте за овај производ још није направљен.'));
-    } else {
-      sloj = L.imageOverlay(P + encodeURIComponent(a.png), a.granice, { opacity: $('providnost').value / 100, alt: `Снежна фракција ${dmy(d)}` });
-      sloj.on('error', () => {
-        if (sloj) { karta.removeLayer(sloj); sloj = null; }
-        $('info').append(el('p', { class: 'oznaka upozorenje' }, 'Слој за овај датум још није постављен на сервер.'));
-      });
-      if ($('vidljiv').checked) sloj.addTo(karta);
-    }
+    if (!a) cvor.push(el('p', { class: 'napomena' }, 'Слој карте за овај производ још није направљен.'));
+    else dodajSloj(a, `Снежна фракција ${dmy(d)}`);
     info(cvor);
   }
 
   function korak(smer) {
     const d = $('datum').value;
     const i = smer > 0 ? datumi.findIndex(x => x > d) : datumi.map(x => x < d).lastIndexOf(true);
-    if (i >= 0) { $('datum').value = datumi[i]; prikazi(); }
+    if (i >= 0) { $('datum').value = datumi[i]; $('osmatranje').value = '0'; prikazi(); }
   }
 
   function izaberiSezonu(s) {
@@ -109,16 +177,19 @@
   ucitaj('api-atlas.json').then(m => {
     meta = m;
     L.tileLayer(m.podloga.url, { maxZoom: 18, attribution: m.podloga.atribucija + ' · Copernicus CLMS' }).addTo(karta);
-    legenda(m.legenda);
+    legenda(m.legenda, false);
     const sel = $('sezona');
-    m.sezone.forEach((s, i) => sel.append(el('option', { value: String(i) }, `${s.sezona} (${s.broj_datuma} датума)`)));
+    m.sezone.forEach((s, i) => sel.append(el('option', { value: String(i) },
+      `${s.sezona} (${s.broj_datuma} датума${s.godisnji_SP ? ', SP' : ''})`)));
     if (!m.sezone.length) { info([el('p', {}, 'Атлас још нема обрађених датума.')]); return; }
     sel.value = String(m.sezone.length - 1);
     sel.addEventListener('change', () => izaberiSezonu(m.sezone[Number(sel.value)]));
     izaberiSezonu(m.sezone[m.sezone.length - 1]);
   }).catch(() => info([el('p', { class: 'oznaka upozorenje' }, 'Атлас још није постављен на сервер.')]));
 
-  ['datum', 'proizvod', 'pravilo'].forEach(id => $(id).addEventListener('change', prikazi));
+  $('proizvod').addEventListener('change', () => { $('osmatranje').value = '0'; prikazi(); });
+  $('datum').addEventListener('change', () => { $('osmatranje').value = '0'; prikazi(); });
+  ['pravilo', 'osmatranje'].forEach(id => $(id).addEventListener('change', prikazi));
   $('pre').addEventListener('click', () => korak(-1));
   $('posle').addEventListener('click', () => korak(1));
   $('vidljiv').addEventListener('change', e => { if (!sloj) return; if (e.target.checked) sloj.addTo(karta); else karta.removeLayer(sloj); });

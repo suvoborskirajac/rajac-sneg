@@ -53,8 +53,9 @@
         d.append(p);
       });
       naj.append(d);
-      karte.append(slika(n.karte.qa1, `${k}, ${datum(n.datum_proizvoda)}, строга контрола квалитета`));
-      karte.append(slika(n.karte.raw, `${k}, ${datum(n.datum_proizvoda)}, пре QA филтра`));
+      const kt = n.karte || {};
+      if (kt.qa1) karte.append(slika(kt.qa1, `${k}, ${datum(n.datum_proizvoda)}, строга контрола квалитета`));
+      if (kt.raw) karte.append(slika(kt.raw, `${k}, ${datum(n.datum_proizvoda)}, пре QA филтра`));
     });
     document.getElementById('grafovi').append(
       slika('graf_FSC.png', 'FSC: дневне процене од почетка оперативног праћења'),
@@ -62,6 +63,32 @@
       slika('graf_poredjenje_sezona.png', 'Текућа сезона према претходним сезонама (GFSC, дани са поузданим осматрањем)'));
   }).catch(() => {
     document.getElementById('stanje-tekst').replaceChildren(el('span', { class: 'oznaka greska' }, 'Подаци још нису постављени на сервер.'));
+  });
+
+  ucitaj('api-sp.json').then(sp => {
+    const tb = document.querySelector('#sp tbody');
+    (sp.sezone || []).forEach(z => {
+      const r = z.pravila && z.pravila.raw;
+      if (!r) return;
+      const q = (z.kvalitet && z.kvalitet.scd_qa_pct_povrsine) || {};
+      const o = r.pocetak_SCO || {}, m = r.kraj_SCM || {};
+      const tr = el('tr');
+      tr.append(el('td', {}, z.sezona), el('td', { class: 'br' }, broj(r.scd_dana.sredina)),
+        el('td', { class: 'br' }, `${broj(r.scd_dana.p10)}–${broj(r.scd_dana.p90)}`), el('td', { class: 'br' }, broj(r.ha_scd_ge_60)),
+        el('td', {}, o.medijana_datum ? datum(o.medijana_datum) : '—'), el('td', {}, m.medijana_datum ? datum(m.medijana_datum) : '—'),
+        el('td', { class: 'br' }, q['0'] === undefined ? '—' : broj(Number(q['0']) + Number(q['1']))));
+      tb.append(tr);
+    });
+    const g = document.getElementById('sp-grafovi');
+    g.append(slika('graf_sp_trajanje.png', 'Трајање снежног покривача по сезонама'),
+      slika('graf_sp_fenologija.png', 'Почетак и крај најдужег снежног периода'));
+    const posl = (sp.sezone || [])[sp.sezone.length - 1];
+    if (posl && posl.karte) {
+      if (posl.karte.scd) g.append(slika(posl.karte.scd, `Трајање снега, сезона ${posl.sezona}`));
+      if (posl.karte.sco) g.append(slika(posl.karte.sco, `Почетак најдужег снежног периода, сезона ${posl.sezona}`));
+    }
+  }).catch(() => {
+    document.querySelector('#sp tbody').replaceChildren(el('tr', {}, ''));
   });
 
   ucitaj('index.json').then(ix => {

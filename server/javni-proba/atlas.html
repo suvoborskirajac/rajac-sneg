@@ -12,7 +12,7 @@
 <header>
   <p class="nadnaslov">ПИО „Рајац“ · Метеоролошки сервис</p>
   <h1>Атлас снежног покривача</h1>
-  <p class="podnaslov">Дневне сателитске карте снежне фракције · пробна верзија · <a class="svetao" href="index.html">Снежни покривач</a></p>
+  <p class="podnaslov">Дневне сателитске карте снежне фракције и годишња трајања снега · пробна верзија · <a class="svetao" href="index.html">Снежни покривач</a></p>
 </header>
 <main>
   <section class="kartica atlas-komande" aria-label="Избор карте">
@@ -27,8 +27,10 @@
     <label>Производ <select id="proizvod">
       <option value="GFSC">GFSC · 60 m, дневно попуњено</option>
       <option value="FSC">FSC · 20 m, Sentinel-2</option>
+      <option value="SP">SP · 20 m, годишње трајање, почетак и крај снега</option>
     </select></label>
-    <label>Квалитет <select id="pravilo">
+    <label id="osmatranje-polje" hidden>Осматрање тог дана <select id="osmatranje"><option value="0">1</option></select></label>
+    <label><span id="pravilo-naziv">Квалитет</span> <select id="pravilo">
       <option value="raw">пре QA филтра</option>
       <option value="qa1">строга контрола квалитета</option>
     </select></label>
@@ -46,7 +48,8 @@
     </aside>
   </section>
   <p class="napomena">Сива шрафура значи да тог дана површина није поуздано осмотрена (облаци, сенка, оцена квалитета). То није дан без снега.
-  Датум за који нема сателитског производа приказан је као „нема производа“. Проценти су удео снега у осмотреној површини парка.</p>
+  Датум за који нема сателитског производа приказан је као „нема производа“. Проценти су удео снега у осмотреној површини парка. Снежна фракција испод 5 % не значи сигурно без снега.
+  Када истог дана постоји више FSC осматрања, свако се бира засебно у пољу „Осматрање тог дана“.</p>
 </main>
 <footer>
   <p>Извор: Copernicus Land Monitoring Service (CLMS), Европска унија. Подлога: Esri World Imagery. Изведени подаци и обрада: ПИО „Рајац“.

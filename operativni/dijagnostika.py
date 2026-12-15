@@ -16,8 +16,10 @@ def proveri_statistiku(s):
     e = []
     tol = 0.01  # ha; површина ћелија на ивици границе рачуна се у покретном зарезу
     area = s.get('area_ha') or 0
-    if not 1700 < area < 1850:
+    if abs(area - 1768.23) > 0.05:  # потврђена GIS површина ПИО
         e.append('povrsina_PIO')
+    if s.get('proizvod') == 'SP':
+        return e + proveri_sp(s, area, tol)
     for x in s.get('statistika', []):
         v, sh, sp = x.get('valid_ha'), x.get('snow_ha'), x.get('snow_pct_valid')
         if v is None or v < -tol or v > area + tol:
@@ -32,6 +34,39 @@ def proveri_statistiku(s):
         st = x.get('starost_dana')
         if st and (st['medijana'] < 0 or st['max'] > 400):
             e.append(f"{x['pravilo']}:starost")
+    return e
+
+
+def proveri_sp(s, area, tol):
+    """Годишњи SP: трајање у границама сезоне, збир класа, SCO/SCM само где је SCD ≥ 60, почетак пре краја, QA збир 100 %."""
+    e = []
+    dana = s.get('dana_u_sezoni') or 366
+    for x in s.get('statistika', []):
+        p = x['pravilo']
+        v = x.get('valid_ha')
+        if v is None or v < -tol or v > area + tol:
+            e.append(f'{p}:valid_ha')
+            continue
+        if v <= 0:
+            continue
+        d = x.get('scd_dana') or {}
+        if d.get('min') is None or d['min'] < 0 or d['max'] > dana or not d['min'] <= d['medijana'] <= d['max']:
+            e.append(f'{p}:scd_dana')
+        if abs(sum((x.get('scd_klase_ha') or {}).values()) - v) > tol:
+            e.append(f'{p}:scd_klase')
+        g60 = x.get('ha_scd_ge_60')
+        if g60 is None or g60 > v + tol:
+            e.append(f'{p}:ha_scd_ge_60')
+        for k in ('sco', 'scm'):
+            f = x.get(k) or {}
+            if f.get('definisano_ha') is not None and g60 is not None and f['definisano_ha'] > g60 + tol:
+                e.append(f'{p}:{k}_izvan_scd_ge_60')
+        o, m = (x.get('sco') or {}).get('medijana_dan'), (x.get('scm') or {}).get('medijana_dan')
+        if o is not None and m is not None and not 0 <= o <= m <= dana:
+            e.append(f'{p}:sco_posle_scm')
+    q = (s.get('kvalitet') or {}).get('scd_qa_pct_povrsine')
+    if q and abs(sum(q.values()) + (s['kvalitet'].get('scd_qa_nema_pct') or 0) - 100) > 0.1:
+        e.append('kvalitet:scd_qa_zbir')
     return e
 
 
@@ -51,7 +86,8 @@ def napravi(led, izvestaj, prenos_greske=None, sada=None):
     if nedost:
         dodaj('kriticno', 'ostecene_ili_nestale_datoteke', 'Датотеке које недостају на одредишту или немају исправан SHA-256.',
               len(nedost), [r['naziv'] for r in nedost])
-    nepotpuno = [r for r in rows if r['stanje'] == 'novo' or (r['stanje'] == 'arhivirano' and not r['statistika'] and r['vrsta'] != 'SP')]
+    # SP више није изузет: и годишњи производ мора имати статистику (стање 'bez_analize' је из верзије пре SP анализе)
+    nepotpuno = [r for r in rows if r['stanje'] in ('novo', 'bez_analize') or (r['stanje'] == 'arhivirano' and not r['statistika'])]
     if nepotpuno:
         dodaj('upozorenje', 'nepotpuna_obrada', 'Производи пописани у каталогу, а још необрађени.', len(nepotpuno), [r['naziv'] for r in nepotpuno])
     blok = [r for r in rows if r['stanje'] == 'blokirana_verzija']

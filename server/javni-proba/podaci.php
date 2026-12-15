@@ -21,11 +21,14 @@ function odbij(int $kod, string $poruka): void {
 
 $f = (string)($_GET['f'] ?? '');
 $dozvoljeno = '/\A(status\.json|index\.json|dnevni_kalendar\.csv|mesecni_pregled\.csv|sezonski_pregled\.csv'
-            . '|klimatologija-sezone\.csv|graf_(FSC|GFSC|poredjenje_sezona)\.png'
-            . '|api-(aktuelno|atlas|klimatologija|studija|turizam|kamere|parcele|laboratorija|dijagnostika)\.json'
+            . '|klimatologija-sezone\.csv|sp-sezone\.csv|graf_(FSC|GFSC|poredjenje_sezona|sp_trajanje|sp_fenologija)\.png'
+            . '|api-(aktuelno|atlas|klimatologija|studija|turizam|kamere|parcele|laboratorija|dijagnostika|sp)\.json'
             . '|atlas-\d{4}-\d{4}\.json'
+            // називи из верзије 2.0 (задржани ради старијих датотека на одредишту)
             . '|karta-\d{4}-\d{2}-\d{2}-(FSC|GFSC)-(raw|qa1)\.png'
-            . '|sloj-\d{4}-\d{2}-\d{2}-(FSC|GFSC)-(raw|qa1)\.png)\z/';
+            . '|sloj-\d{4}-\d{2}-\d{2}-(FSC|GFSC)-(raw|qa1)\.png'
+            // јединствени називи (2.1): датум, врста, осматрање, верзија, ревизија, правило
+            . '|(karta|sloj)-\d{4}-\d{2}-\d{2}-(FSC|GFSC|SP)-(T\d{6}-S2[A-D]|P7D|P1Y)-V\d{3}-[0-9a-f]{8}-(raw|qa1|scd|sco|scm|qa)\.png)\z/';
 if (!preg_match($dozvoljeno, $f)) {
     odbij(404, 'Непозната датотека');
 }
