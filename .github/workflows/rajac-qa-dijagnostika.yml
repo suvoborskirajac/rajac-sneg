@@ -1,0 +1,78 @@
+name: RAJAC - Dijagnostika strogog QA (samo citanje)
+
+# Zasto je osmotrenost posle strogog QA najvise oko 36-38 % povrsine PIO: na izvornim QA rasterima
+# istorijskih paketa (GitHub, ne Copernicus) i u jedinstvenoj bazi. Nista se ne menja:
+# baza se samo cita, ne postavlja se novo odrediste, rasteri se ne cuvaju (izlaz su mali JSON).
+on:
+  workflow_dispatch:
+  push:
+    branches: [laboratorija-proba]
+    paths: [proba/qa-dijagnostika.json]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sezona:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        godina: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalacija
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-operativni.txt
+          python -m zipfile -e rajac-ulazi.zip ulazi
+      - name: Preuzimanje i provera godisnjeg paketa (GitHub, ne Copernicus)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          G: ${{ matrix.godina }}
+        run: |
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=RAJAC-SNEG-${G}&per_page=100" --jq '[.artifacts[] | select(.expired==false)] | sort_by(.created_at) | last | .id // empty')
+          test -n "$id" || { echo "Nema neisteklog paketa RAJAC-SNEG-${G}"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > preuzeto.zip
+          python arhiva/cuvanje.py priprema "RAJAC-SNEG-${G}" preuzeto.zip paket
+      - name: QA na izvornim rasterima (novembar-april)
+        env:
+          G: ${{ matrix.godina }}
+        run: python -u analiza/dijagnostika_qa.py paket "paket/RAJAC-SNEG-${G}.zip" "$G" ulazi/granica_radna.geojson "qa-${G}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAJAC-QA-DIJAGNOSTIKA-${{ matrix.godina }}
+          path: qa-${{ matrix.godina }}.json
+          retention-days: 30
+
+  baza:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Citanje jedinstvene baze (bez izmene)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install --only-binary=:all: numpy
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=RAJAC-LAB-PROBNO-ODREDISTE&per_page=100" --jq '[.artifacts[] | select(.expired==false)] | sort_by(.created_at) | last | .id // empty')
+          test -n "$id"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > baza.zip
+          python -m zipfile -e baza.zip odrediste
+          python -u analiza/dijagnostika_qa.py baza odrediste/baza/ledger.sqlite qa-baza.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAJAC-QA-DIJAGNOSTIKA-BAZA
+          path: qa-baza.json
+          retention-days: 30
