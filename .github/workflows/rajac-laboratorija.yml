@@ -67,6 +67,8 @@ jobs:
           from pathlib import Path
           if os.environ.get('GITHUB_EVENT_NAME') == 'push':
               z = json.loads(Path('proba/zadatak.json').read_text())
+          elif os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
+              z = {'mode': 'daily', 'odrediste': 'server', 'from_date': '', 'to_date': '', 'limit': '400'}
           else:
               z = {'mode': os.environ['IN_MODE'], 'odrediste': os.environ['IN_ODREDISTE'], 'from_date': os.environ.get('IN_FROM', ''),
                    'to_date': os.environ.get('IN_TO', ''), 'limit': os.environ.get('IN_LIMIT') or '400'}
