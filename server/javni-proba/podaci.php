@@ -1,0 +1,57 @@
+<?php
+// ПИО „Рајац“ — снежна лабораторија: читање јавних изведених података.
+// Служи само датотеке са беле листе из приватне фасцикле javno/
+// (изван public_html). Сирови растери се никада не служе.
+declare(strict_types=1);
+
+$podesavanje = __DIR__ . '/podesavanje.php';
+$koren = is_file($podesavanje) ? (require $podesavanje)['javno'] ?? null : null;
+if (!$koren) {
+    // подразумевано: /home/<налог>/snezna-laboratorija/javno
+    $koren = dirname((string)($_SERVER['DOCUMENT_ROOT'] ?? __DIR__)) . '/snezna-laboratorija/javno';
+}
+
+function odbij(int $kod, string $poruka): void {
+    http_response_code($kod);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['greska' => $poruka], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$f = (string)($_GET['f'] ?? '');
+$dozvoljeno = '/\A(status\.json|index\.json|dnevni_kalendar\.csv|mesecni_pregled\.csv|sezonski_pregled\.csv'
+            . '|graf_(FSC|GFSC)\.png|karta-\d{4}-\d{2}-\d{2}-(FSC|GFSC)-(raw|qa1)\.png)\z/';
+if (!preg_match($dozvoljeno, $f)) {
+    odbij(404, 'Непозната датотека');
+}
+
+$put = rtrim($koren, '/') . '/' . $f;
+$marker = $put . '.sha256';
+if (!is_file($put) || !is_file($marker)) {
+    odbij(404, 'Подаци још нису постављени');
+}
+// Датотека се служи само ако се поклапа са својим SHA-256 маркером.
+$ocekivano = strtolower(trim(explode(' ', (string)file_get_contents($marker))[0]));
+if (!hash_equals($ocekivano, hash_file('sha256', $put))) {
+    odbij(503, 'Датотека се управо ажурира; покушајте поново за минут');
+}
+
+$tip = [
+    'json' => 'application/json; charset=utf-8',
+    'csv'  => 'text/csv; charset=utf-8',
+    'png'  => 'image/png',
+][pathinfo($f, PATHINFO_EXTENSION)];
+header('Content-Type: ' . $tip);
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: ' . (substr($f, -4) === '.png' && strpos($f, 'karta-') === 0 ? 'public, max-age=86400' : 'public, max-age=600'));
+header('ETag: "' . $ocekivano . '"');
+if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === '"' . $ocekivano . '"') {
+    http_response_code(304);
+    exit;
+}
+if (substr($f, -4) === '.csv') {
+    header('Content-Disposition: attachment; filename="rajac-sneg-' . $f . '"');
+}
+header('Content-Length: ' . (string)filesize($put));
+readfile($put);

@@ -1,0 +1,23 @@
+:root{--plava:#1f4e79;--svetla:#eef4fa;--siva:#5b6670;--rub:#d6dde4}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"DejaVu Sans",sans-serif;color:#1d252c;background:#f7f9fb;line-height:1.5}
+header{background:var(--plava);color:#fff;padding:1.5rem 1rem}
+header h1{margin:.2rem 0;font-size:1.9rem}
+.nadnaslov,.podnaslov{margin:0;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:1rem}
+.kartica{background:#fff;border:1px solid var(--rub);border-radius:8px;padding:1rem 1.2rem;margin:1rem 0}
+.kartica h2{margin-top:0;font-size:1.2rem;color:var(--plava)}
+.mreza{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
+.mreza figure{margin:0}
+.mreza img{width:100%;height:auto;border:1px solid var(--rub);border-radius:4px;background:#fff}
+figcaption{font-size:.9rem;color:var(--siva)}
+.broj{font-size:2rem;font-weight:600;color:var(--plava)}
+.napomena{font-size:.9rem;color:var(--siva)}
+.oznaka{display:inline-block;padding:.1rem .5rem;border-radius:4px;font-size:.85rem;background:var(--svetla)}
+.oznaka.upozorenje{background:#fff3cd}
+.oznaka.greska{background:#f8d7da}
+.tabela-omot{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:.35rem .5rem;border-bottom:1px solid var(--rub);text-align:left}
+td.br{text-align:right;font-variant-numeric:tabular-nums}
+footer{max-width:1100px;margin:0 auto;padding:1rem;font-size:.85rem;color:var(--siva)}

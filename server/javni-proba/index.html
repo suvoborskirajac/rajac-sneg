@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="sr-Cyrl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Снежни покривач — ПИО „Рајац“ (пробна верзија)</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <p class="nadnaslov">ПИО „Рајац“ · Метеоролошки сервис</p>
+  <h1>Снежни покривач</h1>
+  <p class="podnaslov">Дигитална истраживачка лабораторија снежног покривача · пробна верзија</p>
+</header>
+<main>
+  <section id="stanje" class="kartica" aria-live="polite">
+    <h2>Стање података</h2>
+    <p id="stanje-tekst">Учитавање…</p>
+  </section>
+
+  <section class="kartica">
+    <h2>Најновији сателитски производи</h2>
+    <div id="najnovije" class="mreza"></div>
+    <p class="napomena">FSC: Sentinel-2, 20 m, само када нема облака. GFSC: дневна попуњена процена, 60 m, комбинује старија осматрања.
+    „Строга контрола квалитета“ рачуна само пикселе са оценом квалитета 0–1. Проценат је удео снега у површини која је виђена, не у целом парку.</p>
+  </section>
+
+  <section class="kartica">
+    <h2>Карте</h2>
+    <div id="karte" class="mreza"></div>
+  </section>
+
+  <section class="kartica">
+    <h2>Ток сезоне</h2>
+    <div id="grafovi" class="mreza"></div>
+  </section>
+
+  <section class="kartica">
+    <h2>Последњих 30 дана</h2>
+    <div class="tabela-omot"><table id="dani">
+      <thead><tr><th>Датум</th><th>Производ</th><th>Видљиво (%)</th><th>Снег на видљивом (%)</th><th>Оцена</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="kartica">
+    <h2>Преузимање података</h2>
+    <ul>
+      <li><a href="podaci.php?f=dnevni_kalendar.csv">Дневни календар (CSV)</a></li>
+      <li><a href="podaci.php?f=mesecni_pregled.csv">Месечни преглед (CSV)</a></li>
+      <li><a href="podaci.php?f=sezonski_pregled.csv">Сезонски преглед (CSV)</a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p>Извор: Copernicus Land Monitoring Service (CLMS), Европска унија. Изведени подаци и обрада: ПИО „Рајац“.
+  Ово су сателитске процене, не мерења на терену. Подаци се ажурирају аутоматски једном дневно.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
