@@ -1,0 +1,44 @@
+name: RAJAC - Copernicus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  povezivanje:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Provera pristupa Copernicus-u
+        env:
+          CDSE_USERNAME: ${{ secrets.CDSE_USERNAME }}
+          CDSE_PASSWORD: ${{ secrets.CDSE_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import urllib.parse
+          import urllib.error
+
+          url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+
+          data = urllib.parse.urlencode({
+              "client_id": "cdse-public",
+              "grant_type": "password",
+              "username": os.environ["CDSE_USERNAME"],
+              "password": os.environ["CDSE_PASSWORD"]
+          }).encode()
+
+          try:
+              with urllib.request.urlopen(url, data=data, timeout=60) as response:
+                  result = json.load(response)
+              if not result.get("access_token"):
+                  raise SystemExit("Token nije dobijen.")
+              print("USPESNO POVEZIVANJE SA COPERNICUS-OM")
+          except urllib.error.HTTPError as e:
+              raise SystemExit(f"Greska pri prijavi: HTTP {e.code}") from None
+          PY
