@@ -1,0 +1,52 @@
+name: RAJAC - Snezna klimatologija
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provera:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    env:
+      MPLBACKEND: Agg
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Preuzimanje softvera
+        uses: actions/checkout@v6
+
+      - name: Priprema Python okruzenja
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Raspakivanje softvera
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          files = list(Path(".").glob("*.zip"))
+          assert len(files) == 1, "Ocekuje se jedan ZIP"
+          with zipfile.ZipFile(files[0]) as z:
+              assert z.testzip() is None
+              z.extractall("softver")
+          PY
+
+      - name: Instalacija GIS biblioteka
+        run: |
+          cd softver/RAJAC-SNEG-v0.13.1-RC
+          python -m pip install -r requirements.txt
+
+      - name: Provera istrazivackog softvera
+        run: |
+          cd softver/RAJAC-SNEG-v0.13.1-RC
+          set -e
+          for test in test_*.py; do
+            echo "Pokrecem: $test"
+            python "$test"
+          done
+          echo "PROVERA USPESNO ZAVRSENA"
