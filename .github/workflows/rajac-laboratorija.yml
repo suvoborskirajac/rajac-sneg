@@ -129,6 +129,18 @@ jobs:
             cat operativni-status.json 2>/dev/null || echo '{"status":"nema izvestaja"}'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f odrediste/javno/status.json ]; then
+            python - <<'PY'
+          import json
+          s = json.load(open('odrediste/javno/status.json', encoding='utf-8'))
+          print('JAVNO STATUS:', s['status'], s['azurirano_utc'])
+          for k, n in (s.get('najnovije') or {}).items():
+              if n:
+                  r = {x['pravilo']: (round(x['valid_pct'], 1), None if x['snow_pct_valid'] is None else round(x['snow_pct_valid'], 1)) for x in n['statistika']}
+                  print('NAJNOVIJE', k, n['datum_proizvoda'], 'raw', r.get('raw'), 'qa1', r.get('qa1'))
+          PY
+            ls odrediste/javno | grep -v sha256 | sed 's/^/JAVNO /' | head -40
+          fi
       - name: Izvestaj izvrsenja
         if: always()
         uses: actions/upload-artifact@v4
