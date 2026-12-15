@@ -1,0 +1,11 @@
+Options -Indexes
+<Files "podesavanje.php">
+  Require all denied
+</Files>
+<Files "podesavanje-primer.php">
+  Require all denied
+</Files>
+# Пробни сервис: не индексирати у претрагама док управник не одобри.
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
