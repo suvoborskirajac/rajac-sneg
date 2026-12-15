@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Provera pristupa Copernicus-u
+      - name: Dijagnostika pristupa Copernicus-u
         env:
           CDSE_USERNAME: ${{ secrets.CDSE_USERNAME }}
           CDSE_PASSWORD: ${{ secrets.CDSE_PASSWORD }}
@@ -24,21 +24,58 @@ jobs:
           import urllib.parse
           import urllib.error
 
+          username = os.environ.get("CDSE_USERNAME", "").strip()
+          password = os.environ.get("CDSE_PASSWORD", "")
+
+          if not username or not password:
+              raise SystemExit("Nedostaju pristupni podaci.")
+
           url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
 
           data = urllib.parse.urlencode({
               "client_id": "cdse-public",
               "grant_type": "password",
-              "username": os.environ["CDSE_USERNAME"],
-              "password": os.environ["CDSE_PASSWORD"]
+              "username": username,
+              "password": password
           }).encode()
 
+          req = urllib.request.Request(
+              url, data=data,
+              headers={"Content-Type":
+                       "application/x-www-form-urlencoded"}
+          )
+
           try:
-              with urllib.request.urlopen(url, data=data, timeout=60) as response:
+              with urllib.request.urlopen(req, timeout=60) as response:
                   result = json.load(response)
               if not result.get("access_token"):
                   raise SystemExit("Token nije dobijen.")
               print("USPESNO POVEZIVANJE SA COPERNICUS-OM")
           except urllib.error.HTTPError as e:
-              raise SystemExit(f"Greska pri prijavi: HTTP {e.code}") from None
+              print("HTTP status:", e.code)
+              try:
+                  err = json.loads(e.read())
+                  code = err.get("error", "")
+                  desc = str(err.get("error_description", "")).lower()
+                  allowed = {
+                      "invalid_grant", "invalid_client",
+                      "invalid_request", "unauthorized_client",
+                      "access_denied", "temporarily_unavailable"
+                  }
+                  print("Tip greske:", code if code in allowed else "Drugo")
+                  if "invalid user credentials" in desc:
+                      print("Uzrok: Neprihvaceni pristupni podaci")
+                  elif "not fully set up" in desc:
+                      print("Uzrok: Nalog nije potpuno konfigurisan")
+                  elif "otp" in desc or "2fa" in desc:
+                      print("Uzrok: Potrebna dodatna autentifikacija")
+                  elif "disabled" in desc:
+                      print("Uzrok: Nalog je onemogucen")
+                  elif "verify" in desc:
+                      print("Uzrok: Potrebna verifikacija naloga")
+                  else:
+                      print("Uzrok: Potrebna dodatna provera")
+              except Exception:
+                  print("Server nije vratio citljivu dijagnostiku.")
+              raise SystemExit(1)
           PY
