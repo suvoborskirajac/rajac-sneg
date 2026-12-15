@@ -15,7 +15,7 @@
 | `operativni/proveri_arhivu.py` | провера историјских сезонских ZIP-ова по `github-arhive.csv` |
 | `rajac-ulazi.zip` | граница ПИО и програм за исецање (непромењен) |
 | `testovi/` | пријемни тестови без мреже: лажни Copernicus, локални FTPS сервер |
-| `server/` | пробни јавни сервис и упутство за сервер |
+| `server/` | пробни јавни сервис (`javni-proba/`) и упутство за сервер (`UPUTSTVO-SERVER.md`) |
 
 ## Покретање
 
