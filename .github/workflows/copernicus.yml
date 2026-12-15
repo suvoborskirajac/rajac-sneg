@@ -7,95 +7,135 @@ permissions:
   contents: read
 
 jobs:
-  s3-provera:
+  pretraga-snega:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
-      - name: Instalacija Python okruzenja
+      - name: Priprema Python okruzenja
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Instalacija S3 biblioteke
-        run: python -m pip install boto3
+      - name: Instalacija biblioteka
+        run: pip install boto3 requests
 
-      - name: Provera pristupa podacima o snegu
+      - name: Pretraga Copernicus podataka za Rajac
         env:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
         run: |
           python - <<'PY'
           import os
+          import requests
           import boto3
           from botocore.config import Config
           from botocore.exceptions import ClientError
 
-          access_key = os.environ["CDSE_ACCESS_KEY"].strip()
-          secret_key = os.environ["CDSE_SECRET_KEY"].strip()
-
-          if not access_key or not secret_key:
-              raise SystemExit("Nedostaju S3 kljucevi.")
-
-          if any(c.isspace() for c in access_key + secret_key):
-              raise SystemExit("Kljucevi sadrze nedozvoljene razmake.")
-
           s3 = boto3.client(
               "s3",
               endpoint_url="https://eodata.dataspace.copernicus.eu",
-              aws_access_key_id=access_key,
-              aws_secret_access_key=secret_key,
+              aws_access_key_id=os.environ["CDSE_ACCESS_KEY"].strip(),
+              aws_secret_access_key=os.environ["CDSE_SECRET_KEY"].strip(),
               region_name="default",
               config=Config(
                   signature_version="s3v4",
-                  s3={"addressing_style": "path"},
-                  connect_timeout=30,
-                  read_timeout=60,
-                  retries={"max_attempts": 3}
+                  s3={"addressing_style": "path"}
               )
           )
 
-          try:
-              result = s3.list_objects_v2(
-                  Bucket="eodata",
-                  Prefix="CLMS/",
-                  Delimiter="/",
-                  MaxKeys=10
+          url = "https://catalogue.dataspace.copernicus.eu/odata/v1/Products"
+
+          aoi = (
+              "POLYGON((20.10 44.04,20.35 44.04,"
+              "20.35 44.24,20.10 44.24,20.10 44.04))"
+          )
+
+          datasets = {
+              "SP": "clms_wsi_snow-phenology-s2_europe_utm_20m_yearly_v1",
+              "FSC": "clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2",
+              "GFSC": "clms_wsi_gap-filled-fractional-snow-cover_europe_utm_60m_daily_v1"
+          }
+
+          for name, dataset in datasets.items():
+
+              print("\n====================================")
+              print("KOLEKCIJA:", name)
+
+              if name == "SP":
+                  start = "2016-09-01"
+                  end = "2026-09-01"
+              else:
+                  start = "2026-01-01"
+                  end = "2026-02-01"
+
+              query = (
+                  "Attributes/OData.CSC.StringAttribute/any("
+                  "a:a/Name eq 'datasetIdentifier' and "
+                  "a/OData.CSC.StringAttribute/Value eq "
+                  f"'{dataset}') and "
+                  f"OData.CSC.Intersects(area=geography'SRID=4326;{aoi}') and "
+                  f"ContentDate/Start ge '{start}T00:00:00.000Z' and "
+                  f"ContentDate/Start lt '{end}T00:00:00.000Z'"
               )
 
-              print("S3 PRISTUP USPESAN")
-
-              for item in result.get("CommonPrefixes", []):
-                  print(item["Prefix"])
-
-              prefix = (
-                  "CLMS/bio-geophysical/snow_cover_extent/"
-                  "clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2/"
+              response = requests.get(
+                  url,
+                  params={
+                      "$filter": query,
+                      "$select": "Id,Name,S3Path,ContentDate",
+                      "$count": "true",
+                      "$top": 100,
+                      "$orderby": "ContentDate/Start asc"
+                  },
+                  timeout=120
               )
 
-              result = s3.list_objects_v2(
-                  Bucket="eodata",
-                  Prefix=prefix,
-                  MaxKeys=5
-              )
+              if response.status_code != 200:
+                  print("KATALOG HTTP:", response.status_code)
+                  continue
 
-              files = result.get("Contents", [])
+              data = response.json()
+              products = data.get("value", [])
 
-              if files:
-                  for obj in files:
+              print("UKUPNO PROIZVODA:",
+                    data.get("@odata.count", "Nije navedeno"))
+
+              if not products:
+                  print("NEMA REZULTATA")
+                  continue
+
+              for p in products[:20]:
+                  print(p["Name"])
+                  print("PUTANJA:", p.get("S3Path"))
+
+              path = products[0].get("S3Path")
+
+              if not path:
+                  print("S3 putanja nije dostupna.")
+                  continue
+
+              key = path.removeprefix("s3://")
+              key = key.lstrip("/")
+              key = key.removeprefix("eodata/")
+
+              try:
+                  result = s3.list_objects_v2(
+                      Bucket="eodata",
+                      Prefix=key,
+                      MaxKeys=20
+                  )
+
+                  objects = result.get("Contents", [])
+
+                  print("S3 DATOTEKE:", len(objects))
+
+                  for obj in objects:
                       print(obj["Key"], obj["Size"], "bytes")
 
-                  print("PRONADJENI PODACI O SNEGU - 20 m")
-              else:
-                  print("S3 PRISTUP RADI.")
-                  print("Potrebno je proveriti putanju kolekcije.")
-                  print("PODACI O SNEGU JOS NISU PRONADJENI.")
+              except ClientError as e:
+                  print("S3 GRESKA:",
+                        e.response["Error"]["Code"])
 
-          except ClientError as e:
-              print("S3 GRESKA:", e.response["Error"]["Code"])
-              raise SystemExit(1) from None
-
-          except Exception as e:
-              print("GRESKA:", type(e).__name__)
-              raise SystemExit(1) from None
+          print("\nPRETRAGA ZAVRSENA")
           PY
