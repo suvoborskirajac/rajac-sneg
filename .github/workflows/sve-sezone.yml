@@ -1,0 +1,111 @@
+name: RAJAC - Sve snezne sezone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rajac-snezna-sezona
+  cancel-in-progress: false
+
+jobs:
+  sezonsko-preuzimanje:
+    name: Sezona ${{ matrix.godina }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        godina:
+          - "2017"
+          - "2018"
+          - "2019"
+          - "2020"
+          - "2021"
+          - "2022"
+          - "2023"
+          - "2024"
+          - "2025"
+
+    steps:
+      - name: Preuzimanje repozitorijuma
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Priprema Python okruzenja
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalacija GIS biblioteka
+        run: |
+          python -m pip install boto3 rasterio shapely pyproj numpy
+
+      - name: Raspakivanje ulaznih podataka
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          archive = Path("rajac-ulazi.zip")
+
+          if not archive.exists():
+              raise SystemExit("Nedostaje rajac-ulazi.zip")
+
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              z.extractall("ulazi")
+
+          print("ULAZNI PODACI PRIPREMLJENI")
+          PY
+
+      - name: Preuzimanje i obrada snezne sezone
+        env:
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
+          GODINA: ${{ matrix.godina }}
+        run: |
+          python -u ulazi/preuzmi_sezonu.py \
+            --year "$GODINA" \
+            --input ulazi \
+            --output rezultati
+
+      - name: Kontrola rezultata
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          root = Path("rezultati")
+
+          if not (root / "USPESNO.json").exists():
+              raise SystemExit("Sezona nije kompletno obradjena")
+
+          files = list(root.rglob("*.tif"))
+
+          if not files:
+              raise SystemExit("Nema rastera")
+
+          size = sum(
+              p.stat().st_size
+              for p in root.rglob("*")
+              if p.is_file()
+          )
+
+          print("Broj rastera:", len(files))
+          print("Velicina MB:", round(size / 1000000, 2))
+          print((root / "USPESNO.json").read_text())
+          PY
+
+      - name: Cuvanje sezonske arhive
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAJAC-SNEG-${{ matrix.godina }}
+          path: rezultati/
+          retention-days: 7
+          compression-level: 6
+          if-no-files-found: error
