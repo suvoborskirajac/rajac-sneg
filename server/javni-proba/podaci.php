@@ -21,12 +21,20 @@ function odbij(int $kod, string $poruka): void {
 
 $f = (string)($_GET['f'] ?? '');
 $dozvoljeno = '/\A(status\.json|index\.json|dnevni_kalendar\.csv|mesecni_pregled\.csv|sezonski_pregled\.csv'
-            . '|graf_(FSC|GFSC)\.png|karta-\d{4}-\d{2}-\d{2}-(FSC|GFSC)-(raw|qa1)\.png)\z/';
+            . '|klimatologija-sezone\.csv|graf_(FSC|GFSC|poredjenje_sezona)\.png'
+            . '|api-(aktuelno|atlas|klimatologija|studija|turizam|kamere|parcele|laboratorija|dijagnostika)\.json'
+            . '|atlas-\d{4}-\d{4}\.json'
+            . '|karta-\d{4}-\d{2}-\d{2}-(FSC|GFSC)-(raw|qa1)\.png'
+            . '|sloj-\d{4}-\d{2}-\d{2}-(FSC|GFSC)-(raw|qa1)\.png)\z/';
 if (!preg_match($dozvoljeno, $f)) {
     odbij(404, 'Непозната датотека');
 }
 
 $put = rtrim($koren, '/') . '/' . $f;
+// Слојеви атласа старијих сезона се преносе у суседну фасциклу atlas/ (ван javno/).
+if (strpos($f, 'sloj-') === 0 && !is_file($put)) {
+    $put = dirname(rtrim($koren, '/')) . '/atlas/' . $f;
+}
 $marker = $put . '.sha256';
 if (!is_file($put) || !is_file($marker)) {
     odbij(404, 'Подаци још нису постављени');
@@ -44,7 +52,7 @@ $tip = [
 ][pathinfo($f, PATHINFO_EXTENSION)];
 header('Content-Type: ' . $tip);
 header('X-Content-Type-Options: nosniff');
-header('Cache-Control: ' . (substr($f, -4) === '.png' && strpos($f, 'karta-') === 0 ? 'public, max-age=86400' : 'public, max-age=600'));
+header('Cache-Control: ' . (substr($f, -4) === '.png' && (strpos($f, 'karta-') === 0 || strpos($f, 'sloj-') === 0) ? 'public, max-age=86400' : 'public, max-age=600'));
 header('ETag: "' . $ocekivano . '"');
 if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === '"' . $ocekivano . '"') {
     http_response_code(304);
