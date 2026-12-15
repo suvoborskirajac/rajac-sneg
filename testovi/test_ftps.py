@@ -144,6 +144,43 @@ def main():
             finally:
                 cuvanje.otisci = stari
             print('PASS FTPS trajni prenos istorijskog paketa: SHA sa servera, bez prepisivanja, stanje servera')
+
+            # пресељење привременог одредишта (артефакт) на сервер, без поновног преузимања
+            from odrediste import LokalnoOdrediste, FtpsOdrediste as F
+            import seli
+            loc = td / 'artefakt'
+            cwd = os.getcwd(); os.chdir(td)
+            try:
+                k2 = t.LazniKatalog(); s3b = t.LazniS3(td / 's3b'); (td / 's3b').mkdir()
+                for kk, dan, seed in (('FSC', '2026-12-02', 5), ('GFSC', '2026-12-02', 6), ('GFSC', '2026-12-03', 7)):
+                    p = t.proizvod(kk, dan); k2.rows.append((kk, p)); s3b.dodaj(kk, p, seed)
+                op.rad('daily', ROOT / 'ulazi', loc, '2026-11-25', '2026-12-05', katalog_fn=k2, s3f=lambda: s3b)
+            finally:
+                os.chdir(cwd)
+            (loc / 'logovi' / 'bez-markera.txt').write_text('x')
+            at = td / 'atlas-ist'; at.mkdir(); (at / 'sloj-2017-01-10-GFSC-qa1.png').write_bytes(b'\x89PNG proba')
+            try:  # сервер већ има своју базу: ништа се не мења
+                seli.seli(loc, F('localhost', 'laboratorija', 'test-lozinka', port, cafile=str(cert)), at, ispis=lambda *a, **k: None)
+                raise AssertionError('preseljenje preko druge baze')
+            except RuntimeError as e:
+                assert 'druga bazu' in str(e) or 'drugu bazu' in str(e), e
+            (home / 'seli').mkdir()
+            nov = lambda: F('localhost', 'laboratorija', 'test-lozinka', port, root='/seli', cafile=str(cert))
+            stari_srv = set()
+            r = seli.seli(loc, nov(), at, ispis=lambda *a, **k: None)
+            assert r['counts']['preneto'] > 5 and r['counts']['atlas_preneto'] == 1 and r['greske'] == ['logovi/bez-markera.txt: izvor bez ispravnog markera'], r
+            assert len(list((home / 'seli/dnevni-proizvodi').glob('*.zip'))) == 3 and len(list((home / 'dnevni-proizvodi').glob('*.zip'))) == 2
+            (loc / 'logovi' / 'bez-markera.txt').unlink()
+            r2 = seli.seli(loc, nov(), at, ispis=lambda *a, **k: None)
+            assert r2['status'] == 'success' and r2['counts'].get('vec_na_serveru', 0) > 5 and r2['counts']['atlas_vec_na_serveru'] == 1, r2
+            os.environ['RAJAC_FTPS_ROOT'] = '/seli'
+            os.chdir(td)
+            try:
+                r4 = op.rad('provera', ROOT / 'ulazi', None, katalog_fn=k2, s3f=lambda: s3b)
+            finally:
+                os.chdir(cwd)
+            assert r4['status'] == 'success' and r4['counts'].get('provereno') >= 6, r4['counts']
+            print('PASS FTPS preseljenje artefakta na server: SHA sa servera, bez brisanja, ponovljeno bez prenosa, provera na serveru')
         finally:
             srv.close_all()
     print('FTPS TESTOVI PROSLI')

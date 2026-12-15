@@ -1,0 +1,83 @@
+name: RAJAC - Preseljenje laboratorije na server
+
+# Prenosi privremeno odrediste (artefakt RAJAC-LAB-PROBNO-ODREDISTE) i slojeve atlasa
+# istorijskih sezona (RAJAC-ATLAS-*) na server piorajac.rs preko FTPS-a, bez novog preuzimanja
+# sa Copernicus-a i bez nove obrade. Svaka datoteka se potvrdjuje hesom procitanim sa servera.
+# Proba (push na proba/seli.json): isti postupak u privremenu fasciklu umesto na server.
+on:
+  workflow_dispatch:
+    inputs:
+      cilj:
+        description: 'server = piorajac.rs (FTPS iz GitHub Secrets); proba = privremena fascikla'
+        type: choice
+        options: [proba, server]
+        default: proba
+  push:
+    branches: [laboratorija-proba]
+    paths: [proba/seli.json]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rajac-snezna-laboratorija
+  cancel-in-progress: false
+
+jobs:
+  seli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CILJ: ${{ github.event_name == 'push' && 'proba' || inputs.cilj }}
+      PYTHONUTF8: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalacija
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-operativni.txt
+          python -m zipfile -e rajac-ulazi.zip ulazi
+      - name: Preuzimanje privremenog odredista i slojeva atlasa (GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          najnoviji() { gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=$1&per_page=100" --jq '[.artifacts[] | select(.expired==false)] | sort_by(.created_at) | last | .id // empty'; }
+          id=$(najnoviji RAJAC-LAB-PROBNO-ODREDISTE); test -n "$id" || { echo "Nema privremenog odredista"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > odrediste.zip
+          python -m zipfile -e odrediste.zip odrediste && rm odrediste.zip
+          mkdir -p atlas
+          for g in $(seq 2016 2025); do
+            a=$(najnoviji "RAJAC-ATLAS-$g")
+            if [ -n "$a" ]; then gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${a}/zip" > a.zip && python -m zipfile -e a.zip atlas && rm a.zip; else echo "UPOZORENJE: nema slojeva atlasa $g"; fi
+          done
+          du -sh odrediste/* atlas
+          echo "slojeva atlasa: $(ls atlas | wc -l)"
+      - name: Preseljenje
+        env:
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
+        run: |
+          args=(--izvor odrediste --atlas atlas)
+          if [[ "$CILJ" == "proba" ]]; then args+=(--lokalno-cilj probni-server); fi
+          python -u operativni/seli.py "${args[@]}"
+      - name: Provera SHA svih datoteka na cilju
+        env:
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
+        run: |
+          args=(provera --input ulazi)
+          if [[ "$CILJ" == "proba" ]]; then args+=(--lokalno probni-server); fi
+          python -u operativni/operativni.py "${args[@]}"
+          if [[ "$CILJ" == "proba" ]]; then du -sh probni-server/*; echo "atlas na cilju: $(ls probni-server/atlas | grep -vc sha256)"; fi
