@@ -237,6 +237,8 @@ def javni_izvodi(led, dest, end, status, izvestaj, novi_mapovi):
         for f in sorted(Path(novi_mapovi).iterdir()):  # карте и слојеви атласа настали у овом извршењу
             dest.replace('javno', f, f.name)
     izvestaj['dijagnostika'] = {'nivo': diag.get('nivo'), 'nalazi': [n['kod'] for n in diag.get('nalazi', [])]}
+    for n in diag.get('nalazi', []):  # у јавни лог: само кодови, бројеви и називи производа
+        print('DIJAGNOSTIKA', n['nivo'], n['kod'], n.get('broj'), '|', '; '.join(map(str, n.get('primeri') or [])), flush=True)
     return diag
 
 

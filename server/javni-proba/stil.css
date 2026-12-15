@@ -21,3 +21,21 @@ table{border-collapse:collapse;width:100%;font-size:.92rem}
 th,td{padding:.35rem .5rem;border-bottom:1px solid var(--rub);text-align:left}
 td.br{text-align:right;font-variant-numeric:tabular-nums}
 footer{max-width:1100px;margin:0 auto;padding:1rem;font-size:.85rem;color:var(--siva)}
+a.svetao{color:#fff}
+.atlas-komande{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:flex-end}
+.atlas-komande label{display:flex;flex-direction:column;font-size:.9rem;color:var(--siva);gap:.2rem}
+.atlas-komande label.kvacica{flex-direction:row;align-items:center}
+.atlas-komande select,.atlas-komande input[type=date]{font:inherit;padding:.25rem}
+.datum-red{display:flex;gap:.3rem}
+.datum-red button{font:inherit;padding:.2rem .5rem;cursor:pointer}
+.atlas-omot{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1rem}
+#karta{height:560px;border:1px solid var(--rub);border-radius:4px}
+aside h2{font-size:1rem;margin:.2rem 0 .4rem}
+aside dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .6rem;font-size:.9rem;margin:0 0 1rem}
+aside dt{color:var(--siva)}
+aside dd{margin:0}
+ul.legenda{list-style:none;padding:0;margin:0;font-size:.9rem}
+ul.legenda li{display:flex;align-items:center;gap:.5rem;margin:.15rem 0}
+.boja{display:inline-block;width:22px;height:14px;border:1px solid #999}
+.boja.srafura{background:repeating-linear-gradient(45deg,#787878 0 2px,transparent 2px 6px)}
+@media (max-width:800px){.atlas-omot{grid-template-columns:1fr}#karta{height:420px}}

@@ -58,7 +58,8 @@
     });
     document.getElementById('grafovi').append(
       slika('graf_FSC.png', 'FSC: дневне процене од почетка оперативног праћења'),
-      slika('graf_GFSC.png', 'GFSC: дневне процене од почетка оперативног праћења'));
+      slika('graf_GFSC.png', 'GFSC: дневне процене од почетка оперативног праћења'),
+      slika('graf_poredjenje_sezona.png', 'Текућа сезона према претходним сезонама (GFSC, дани са поузданим осматрањем)'));
   }).catch(() => {
     document.getElementById('stanje-tekst').replaceChildren(el('span', { class: 'oznaka greska' }, 'Подаци још нису постављени на сервер.'));
   });
