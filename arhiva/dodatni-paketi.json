@@ -1,0 +1,19 @@
+{
+ "opis": "Kontrolni otisci istorijskih paketa koji nisu u github-arhive.csv (SHA-256 originalnog ZIP-a).",
+ "paketi": [
+  {
+   "bajtova": 66516348,
+   "naziv": "RAJAC-SNEG-2016-2017",
+   "prvobitni_artifact_id": 16867800992,
+   "run_id": 49517360894,
+   "sha256": "ea8973ceb7c442ff63f867bf968dfa0c17c6fcef6ce9edd699b8da483bc3d986"
+  },
+  {
+   "bajtova": 22263769,
+   "naziv": "RAJAC-DNEVNI-SNEG-2016-2026",
+   "prvobitni_artifact_id": 16867669437,
+   "run_id": 49518024598,
+   "sha256": "778549877bde2c915748663c287fa2ce69c088930bdabd118dcf88a29af54ae4"
+  }
+ ]
+}

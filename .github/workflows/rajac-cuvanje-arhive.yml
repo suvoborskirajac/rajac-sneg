@@ -1,0 +1,73 @@
+name: RAJAC - Cuvanje arhive (osvezavanje pre isteka)
+
+# Историјски пакети 2016–2026 се не преузимају поново са Copernicus-а.
+# Овај ток их само проверава и поново поставља као нове GitHub пакете (90 дана),
+# док не буду пренети на сервер. Ништа се не брише.
+on:
+  workflow_dispatch:
+    inputs:
+      svi:
+        description: 'Osvezi sve (ne samo one kojima istice rok za manje od 30 dana)'
+        type: boolean
+        default: false
+  push:
+    branches: [laboratorija-proba]
+    paths: [proba/cuvanje.json]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rajac-cuvanje-arhive
+  cancel-in-progress: false
+
+jobs:
+  popis:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrica: ${{ steps.p.outputs.matrica }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SVI: ${{ github.event_name == 'push' || inputs.svi }}
+        run: |
+          args=(popis --repo "$GITHUB_REPOSITORY" --izlaz popis-arhive.json)
+          [[ "$SVI" == "true" ]] && args+=(--svi)
+          python3 arhiva/cuvanje.py "${args[@]}"
+          echo "matrica=$(python3 -c "import json;print(json.dumps(json.load(open('popis-arhive.json'))['za_osvezavanje']))")" >> "$GITHUB_OUTPUT"
+          { echo '## Rokovi isteka paketa'; echo '```json'; cat popis-arhive.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  osvezi:
+    needs: popis
+    if: needs.popis.outputs.matrica != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        paket: ${{ fromJSON(needs.popis.outputs.matrica) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preuzimanje i provera
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IME: ${{ matrix.paket.ime }}
+          ID: ${{ matrix.paket.id }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ID}/zip" > preuzeto.zip
+          python arhiva/cuvanje.py priprema "$IME" preuzeto.zip izlaz
+          ls -l izlaz
+      - name: Novi primerak (90 dana)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.paket.ime }}
+          path: izlaz/${{ matrix.paket.ime }}.zip
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

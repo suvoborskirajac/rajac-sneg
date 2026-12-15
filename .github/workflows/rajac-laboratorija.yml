@@ -67,6 +67,8 @@ jobs:
           from pathlib import Path
           if os.environ.get('GITHUB_EVENT_NAME') == 'push':
               z = json.loads(Path('proba/zadatak.json').read_text())
+          elif os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
+              z = {'mode': 'daily', 'odrediste': 'server', 'from_date': '', 'to_date': '', 'limit': '400'}
           else:
               z = {'mode': os.environ['IN_MODE'], 'odrediste': os.environ['IN_ODREDISTE'], 'from_date': os.environ.get('IN_FROM', ''),
                    'to_date': os.environ.get('IN_TO', ''), 'limit': os.environ.get('IN_LIMIT') or '400'}
@@ -147,7 +149,7 @@ jobs:
         with:
           name: RAJAC-LAB-STATUS-${{ github.run_id }}-${{ github.run_attempt }}
           path: operativni-status.json
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: warn
       - name: Privremeno odrediste (7 dana)
         if: always() && env.ODREDISTE == 'artefakt' && env.MODE != 'katalog'
@@ -155,6 +157,6 @@ jobs:
         with:
           name: RAJAC-LAB-PROBNO-ODREDISTE
           path: odrediste/
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: ignore
           include-hidden-files: false
