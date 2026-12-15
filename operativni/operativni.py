@@ -2,9 +2,12 @@
 
 Режими
   katalog   само попис OData каталога (FSC, GFSC, SP), без преузимања;
-  backfill  попис и обрада оперативног периода од 1.9.2026. (или --from-date/--to-date);
-  daily     исто као backfill, увек цео оперативни период: нови, закаснели и ревидирани производи;
-  provera   дубља провера одредишта: свака датотека из књиге постоји и има исправан SHA-256.
+  backfill  попис и обрада целог оперативног периода од 1.9.2026. (или --from-date/--to-date);
+            бележи и производе који су нестали из каталога;
+  daily     последњих 30 дана (накнадно објављени и ревидирани FSC/GFSC) и сви годишњи SP
+            од почетка оперативног периода; сезона се одређује сама (1.9–31.8);
+  provera   дубља провера одредишта: свака датотека из књиге постоји и има исправан SHA-256;
+  istorija  увоз већ обрађене историјске архиве (istorija-*.jsonl) у јединствену базу.
 
 Изворни растери се не стављају у Git. Трајно чување: сервер ПИО (FTPS) или, док сервер
 није спреман, привремено одредиште у GitHub артефакту (--lokalno).
@@ -20,9 +23,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / 'analiza'))
 from odrediste import iz_okruzenja, digest, require  # noqa: E402
-from ledger import Ledger, GOTOVO, sada  # noqa: E402
+from ledger import Ledger, GOTOVO, sada, sezona  # noqa: E402
 
 OPERATIVNI_POCETAK = date(2026, 9, 1)
+PROVERA_UNAZAD_DANA = 30
 ODATA = 'https://catalogue.dataspace.copernicus.eu/odata/v1/Products'
 DATASETS = {
     'FSC': 'clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2',
@@ -149,12 +153,12 @@ def preuzmi_i_iseci(s3, kind, p, tmp, inputs, bounds, brojac):
     return root
 
 
-def analiziraj(raw, boundary, out, product_key):
+def analiziraj(raw, boundary, out, product_key, karte=True):
     from analiza_proizvoda import run as analyze
     alg = HERE.parent / 'analiza' / 'analiza_proizvoda.py'
     with tempfile.TemporaryDirectory() as td:
         d = Path(td)
-        result = analyze(raw, boundary, d)
+        result = analyze(raw, boundary, d, karte=karte)
         files = {p.name: digest(p) for p in sorted(d.iterdir()) if p.is_file()}
         (d / 'manifest_analize.json').write_text(json.dumps({
             'schema_version': 1, 'product_key': product_key, 'source_zip': raw.name, 'source_sha256': digest(raw),
@@ -200,6 +204,8 @@ def obradi(kind, p, key, rec, dest, led, s3f, inputs, bounds, brojac, novi_mapov
             return 'blokirana_verzija'
         stat = tmp / statname
         result = analiziraj(out, inputs / 'granica_radna.geojson', stat, key)
+        import atlas
+        result['atlas'] = atlas.slojevi_iz_analize(stat, result['datum_proizvoda'], kind, novi_mapovi)
         dest.upload('rezultati-ulaz', stat)
         led.azuriraj(key, analiza_zip=statname, analiza_sha=digest(stat), algoritam=alg,
                      statistika=json.dumps(result, ensure_ascii=False, allow_nan=False), stanje='arhivirano')
@@ -214,47 +220,24 @@ def obradi(kind, p, key, rec, dest, led, s3f, inputs, bounds, brojac, novi_mapov
 
 # ---------------------------------------------------------------- јавни изводи
 def javni_izvodi(led, dest, end, status, izvestaj, novi_mapovi):
-    """Изведени резултати за пробни јавни сервис; оригинални растери остају приватни."""
-    import agregiraj
+    """Изведени резултати и JSON интерфејс (API.md); оригинални растери остају приватни."""
+    import izvodi, dijagnostika
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
-        act = td / 'active'
-        act.mkdir()
-        stats = led.aktivne_statistike()
-        for key, s in stats:
-            (act / (key + '.json')).write_text(json.dumps(s, ensure_ascii=False), encoding='utf-8')
         agg = td / 'agg'
-        if stats:
-            agregiraj.run(act, agg, OPERATIVNI_POCETAK, end)
-        else:
-            agg.mkdir()
-        najnovije = {}
-        for kind in ('FSC', 'GFSC'):
-            r = led.najnovije(kind)
-            if r is None:
-                najnovije[kind] = None
-                continue
-            s = json.loads(r['statistika'])
-            najnovije[kind] = {'datum_proizvoda': s['datum_proizvoda'], 'naziv': s['naziv'],
-                               'osmatranja_utc_po_pravilu': s['osmatranja_utc_po_pravilu'],
-                               'objavljeno_utc': s['publication_utc'], 'izmenjeno_utc': s['modification_utc'],
-                               'statistika': s['statistika'],
-                               'karte': {pr: f"karta-{s['datum_proizvoda']}-{kind}-{pr}.png" for pr in ('raw', 'qa1')}}
-        poslednje = max([v['datum_proizvoda'] for v in najnovije.values() if v] or [None], key=lambda x: x or '')
-        if status == 'success' and poslednje and (datetime.now(timezone.utc).date() - date.fromisoformat(poslednje)).days > 5:
-            jstatus = 'zastareli_podaci'
-        else:
-            jstatus = {'success': 'novi_podaci' if izvestaj['counts'].get('novi_rasteri') or izvestaj['counts'].get('nove_analize') else 'nema_novih',
-                       'partial': 'delimican_uvoz', 'source_error': 'izvor_nedostupan'}.get(status, 'nepoznato')
-        (agg / 'status.json').write_text(json.dumps({
-            'schema_version': 1, 'azurirano_utc': sada(), 'status': jstatus, 'operativni_pocetak': str(OPERATIVNI_POCETAK),
-            'kraj_iskljucivo': str(end), 'najnovije': najnovije, 'izvrsenje': izvestaj,
-            'atribucija': 'Copernicus Land Monitoring Service (CLMS), Европска унија. Изведени подаци ПИО „Рајац“.'},
-            ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
+        agg.mkdir()
+        diag = {}
+
+        def dfn():
+            diag.update(dijagnostika.napravi(led, izvestaj))
+            return diag
+        izvodi.napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=dfn)
         for f in sorted(agg.iterdir()):
             dest.replace('javno', f, f.name)
-        for f in sorted(Path(novi_mapovi).iterdir()):  # само карте настале у овом извршењу
-            dest.replace('javno', f, f.name)  # ревизија истог датума: замена уз проверу
+        for f in sorted(Path(novi_mapovi).iterdir()):  # карте и слојеви атласа настали у овом извршењу
+            dest.replace('javno', f, f.name)
+    izvestaj['dijagnostika'] = {'nivo': diag.get('nivo'), 'nalazi': [n['kod'] for n in diag.get('nalazi', [])]}
+    return diag
 
 
 # ---------------------------------------------------------------- књига на одредишту
@@ -284,6 +267,39 @@ def sacuvaj_knjigu(led, dest, local):
     snap.unlink()
 
 
+def uvoz_istorije(led, dest, folder, counts, failed):
+    """Уписује обрађену историјску архиву (istorija-*.jsonl и пакете анализа) у јединствену базу."""
+    redovi = 0
+    for jl in sorted(folder.glob('istorija-*.jsonl')):
+        poslato = set()
+        for line in jl.read_text(encoding='utf-8').splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            redovi += 1
+            rec = led.get(r['kljuc'])
+            if rec is not None and rec['stanje'] == 'arhivirano' and rec['algoritam'] == r['algoritam'] and rec['analiza_sha'] == r['analiza_sha']:
+                counts['istorija_vec_upisano'] += 1
+                continue
+            try:
+                if r['analiza_zip'] not in poslato:
+                    z = folder / r['analiza_zip']
+                    require(digest(z) == r['analiza_sha'], 'SHA paketa analiza')
+                    if not dest.complete('rezultati-ulaz', r['analiza_zip'], r['analiza_sha']):
+                        dest.upload('rezultati-ulaz', z)
+                    poslato.add(r['analiza_zip'])
+                led.videno(r['kljuc'], r['vrsta'], r['katalog'], izvor='istorijski')
+                led.azuriraj(r['kljuc'], sirovi_zip=r['sirovi_zip'], sirovi_sha=r['sirovi_sha'], sirovi_bajtova=r['sirovi_bajtova'],
+                             analiza_zip=r['analiza_zip'], analiza_sha=r['analiza_sha'], algoritam=r['algoritam'],
+                             statistika=json.dumps(r['statistika'], ensure_ascii=False, allow_nan=False), stanje='arhivirano', greska=None)
+                counts['istorija_upisano'] += 1
+            except Exception as e:
+                failed.append({'product': r['katalog']['Name'], 'type': type(e).__name__, 'poruka': str(e)[:160]})
+        led.db.commit()
+    require(redovi > 0, 'Nema istorija-*.jsonl u ' + str(folder))
+    return 'partial' if failed else 'success'
+
+
 # ---------------------------------------------------------------- режими
 def granica(inputs):
     from shapely.geometry import shape
@@ -297,7 +313,12 @@ def granica(inputs):
 
 def interval(mode, from_date, to_date):
     today = datetime.now(timezone.utc).date()
-    start = date.fromisoformat(from_date) if from_date else OPERATIVNI_POCETAK
+    if from_date:
+        start = date.fromisoformat(from_date)
+    elif mode == 'daily':  # накнадно објављени и ревидирани производи претходних 30 дана
+        start = max(OPERATIVNI_POCETAK, today - timedelta(days=PROVERA_UNAZAD_DANA))
+    else:
+        start = OPERATIVNI_POCETAK
     end = date.fromisoformat(to_date) if to_date else today + timedelta(days=1)
     require(OPERATIVNI_POCETAK <= start < end <= today + timedelta(days=1), 'Van operativnog perioda; kraj je iskljuciv')
     return start, end
@@ -334,13 +355,22 @@ def rad(mode, inputs, lokalno=None, from_date=None, to_date=None, limit=400, vra
         novi_mapovi = work / 'karte'
         novi_mapovi.mkdir()
         try:
-            if mode == 'provera':
+            if mode == 'istorija':
+                start, end = date(2016, 9, 1), datetime.now(timezone.utc).date() + timedelta(days=1)
+                status = uvoz_istorije(led, dest, Path(os.environ.get('RAJAC_ISTORIJA_DIR', 'istorija')), counts, failed)
+            elif mode == 'provera':
                 start, end = OPERATIVNI_POCETAK, datetime.now(timezone.utc).date() + timedelta(days=1)
+                vec = {}
                 for r in led.sve():
-                    for folder, name, sha in (('dnevni-proizvodi', r['sirovi_zip'], r['sirovi_sha']), ('rezultati-ulaz', r['analiza_zip'], r['analiza_sha'])):
+                    parovi = [('dnevni-proizvodi', r['sirovi_zip'], r['sirovi_sha']), ('rezultati-ulaz', r['analiza_zip'], r['analiza_sha'])]
+                    if r['izvor'] == 'istorijski':  # изворни слојеви су у годишњем пакету архиве
+                        parovi = [parovi[1]]
+                    for folder, name, sha in parovi:
                         if not name:
                             continue
-                        if dest.complete(folder, name, sha):
+                        if (folder, name) not in vec:
+                            vec[folder, name] = dest.complete(folder, name, sha)
+                        if vec[folder, name]:
                             counts['provereno'] += 1
                         else:
                             counts['nedostaje_ili_neispravno'] += 1
@@ -350,7 +380,9 @@ def rad(mode, inputs, lokalno=None, from_date=None, to_date=None, limit=400, vra
             else:
                 start, end = interval(mode, from_date, to_date)
                 try:
-                    rows = katalog_fn(start, end)
+                    rows = katalog_fn(start, end, ('FSC', 'GFSC'))
+                    # годишњи SP: сваки нови од почетка оперативног периода (објављује се после краја сезоне)
+                    rows += [kp for kp in katalog_fn(OPERATIVNI_POCETAK, end, ('SP',)) if kp[0] == 'SP']
                 except Exception as e:
                     izvestaj.update({'start': str(start), 'end_exclusive': str(end), 'status': 'source_error', 'error_type': type(e).__name__})
                     javni_izvodi(led, dest, end, 'source_error', izvestaj, novi_mapovi)
@@ -382,16 +414,18 @@ def rad(mode, inputs, lokalno=None, from_date=None, to_date=None, limit=400, vra
                     if i % 10 == 0:
                         led.preracunaj_aktivne()
                         sacuvaj_knjigu(led, dest, local)
-                nestalo = led.nestali(videni, str(start), str(end)) if not from_date and not to_date else 0
+                nestalo = led.nestali(videni, str(start), str(end)) if mode == 'backfill' and not from_date and not to_date else 0
                 if nestalo:
                     counts['nestalo_iz_kataloga'] += nestalo
                 izvestaj['catalog_products'] = len(rows)
+                izvestaj['sezona'] = sezona(str(end - timedelta(days=1)))
                 izvestaj['source_bytes'] = brojac['source_bytes']
                 status = 'partial' if failed or counts['odlozeno_limit'] else 'success' if rows else 'no_products'
             led.preracunaj_aktivne()
             izvestaj.update({'start': str(start), 'end_exclusive': str(end), 'counts': dict(counts), 'failed': failed,
                              'status': status, 'knjiga': led.pregled()})
-            javni_izvodi(led, dest, end, 'partial' if status == 'partial' else 'success', izvestaj, novi_mapovi)
+            izvestaj['algoritam'] = algoritam()
+            diag = javni_izvodi(led, dest, end, 'partial' if status == 'partial' else 'success', izvestaj, novi_mapovi)
             led.zabelezi_izvrsenje(run_id, pocetak, mode, str(start), str(end), status, izvestaj)
         finally:
             sacuvaj_knjigu(led, dest, local)
@@ -402,12 +436,14 @@ def rad(mode, inputs, lokalno=None, from_date=None, to_date=None, limit=400, vra
         dest.replace('logovi', log, log.name)
     print('REZULTAT:', json.dumps(izvestaj, ensure_ascii=False), flush=True)
     require(izvestaj['status'] != 'partial', 'Delimicna obrada; proveriti operativni-status.json')
+    if izvestaj.get('dijagnostika', {}).get('nivo') == 'kriticno':
+        raise RuntimeError('Dijagnostika: kriticno stanje ' + ','.join(izvestaj['dijagnostika']['nalazi']))
     return izvestaj
 
 
 def main(argv=None):
     a = argparse.ArgumentParser()
-    a.add_argument('mode', choices=['katalog', 'backfill', 'daily', 'provera'])
+    a.add_argument('mode', choices=['katalog', 'backfill', 'daily', 'provera', 'istorija'])
     a.add_argument('--input', type=Path, default=Path('ulazi'))
     a.add_argument('--lokalno', type=Path, help='privremeno odrediste u fascikli umesto servera')
     a.add_argument('--from-date')

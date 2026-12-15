@@ -4,6 +4,10 @@ popis:   излистава све пакете, рок истека и бира
 priprema: из преузетог ZIP-а извлачи изворни пакет (ако је већ једном освежен, он је
           умотан као једина датотека), проверава SHA-256 према контролном отиску и,
           за годишње пакете, комплетан садржај (proveri_arhivu.verify).
+prenos:  проверени изворни пакет трајно поставља на сервер (FTPS из GitHub Secrets или
+          локална фасцикла за пробу) у istorijska-arhiva/, уз SHA маркер; постојећи пакет
+          се никад не преписује, а пренос се потврђује хешом прочитаним са сервера.
+stanje-servera: за сваки историјски пакет проверава да ли је на серверу потпун и исправан.
 Ништа се не брише; стари примерци истичу сами.
 """
 import argparse, csv, hashlib, json, os, subprocess, sys, zipfile
@@ -102,13 +106,48 @@ def priprema(ime, preuzeto, cilj):
     print(f'SHA OK {ime} {s}')
 
 
+def prenos(ime, paket, lokalno=None):
+    from odrediste import iz_okruzenja
+    o = otisci()[ime]
+    require_ok = sha(paket) == o['sha256'] and Path(paket).stat().st_size == o['bajtova']
+    if not require_ok:
+        raise SystemExit(f'{ime}: paket nije proveren (SHA/velicina); ne prenosim')
+    with iz_okruzenja(lokalno) as d:
+        s = d.upload('istorijska-arhiva', paket, f'{ime}.zip')
+        if not d.complete('istorijska-arhiva', f'{ime}.zip', o['sha256']):
+            raise SystemExit(f'{ime}: prenos nije potvrdjen hesom sa servera')
+    print(f'PRENOS OK {ime} {s}')
+    return s
+
+
+def stanje_servera(lokalno=None, izlaz=None):
+    from odrediste import iz_okruzenja
+    o = otisci()
+    tabela = []
+    with iz_okruzenja(lokalno) as d:
+        for ime in ISTORIJSKI:
+            ok = d.complete('istorijska-arhiva', f'{ime}.zip', o[ime]['sha256'])
+            tabela.append({'naziv': ime, 'na_serveru_ispravno': ok})
+            print('SERVER', ime, 'OK' if ok else 'NEDOSTAJE ILI NEISPRAVNO')
+    if izlaz:
+        Path(izlaz).write_text(json.dumps(tabela, ensure_ascii=False, indent=1), encoding='utf-8')
+    return all(t['na_serveru_ispravno'] for t in tabela), tabela
+
+
 if __name__ == '__main__':
     a = argparse.ArgumentParser()
     sub = a.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('popis'); p.add_argument('--repo', required=True); p.add_argument('--prag-dana', type=float, default=30); p.add_argument('--svi', action='store_true'); p.add_argument('--izlaz', default='popis-arhive.json')
     q = sub.add_parser('priprema'); q.add_argument('ime'); q.add_argument('preuzeto'); q.add_argument('cilj')
+    r = sub.add_parser('prenos'); r.add_argument('ime'); r.add_argument('paket'); r.add_argument('--lokalno')
+    s = sub.add_parser('stanje-servera'); s.add_argument('--lokalno'); s.add_argument('--izlaz')
     x = a.parse_args()
     if x.cmd == 'popis':
         popis(x.repo, x.prag_dana, x.svi, x.izlaz)
-    else:
+    elif x.cmd == 'priprema':
         priprema(x.ime, x.preuzeto, x.cilj)
+    elif x.cmd == 'prenos':
+        prenos(x.ime, x.paket, x.lokalno)
+    else:
+        ok, _ = stanje_servera(x.lokalno, x.izlaz)
+        sys.exit(0 if ok else 1)

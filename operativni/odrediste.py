@@ -11,7 +11,7 @@ import ftplib, hashlib, io, os, re, shutil, ssl
 from pathlib import Path
 
 IME = re.compile(r'[A-Za-z0-9_.-]+')
-FASCIKLE = ('dnevni-proizvodi', 'rezultati-ulaz', 'baza', 'backup', 'logovi', 'javno')
+FASCIKLE = ('dnevni-proizvodi', 'rezultati-ulaz', 'baza', 'backup', 'logovi', 'javno', 'istorijska-arhiva', 'atlas')
 
 
 def require(c, msg):

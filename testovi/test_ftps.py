@@ -121,6 +121,29 @@ def main():
             assert len(list((home / 'dnevni-proizvodi').glob('*.zip'))) == 2 and (home / 'baza/ledger.sqlite').is_file()
             assert json.loads((home / 'javno/status.json').read_text())['najnovije']['GFSC']['datum_proizvoda'] == '2026-12-01'
             print('PASS FTPS ceo tok: 2 nova proizvoda, ponovo 0 novih, provera 4 datoteke')
+
+            # трајни пренос историјског пакета (стварни формат провере, синтетички садржај)
+            sys.path.insert(0, str(ROOT / 'arhiva'))
+            import cuvanje, hashlib
+            pk = td / 'RAJAC-DNEVNI-SNEG-2016-2026.zip'
+            pk.write_bytes(os.urandom(300_000))
+            stari = cuvanje.otisci
+            cuvanje.otisci = lambda: {**stari(), 'RAJAC-DNEVNI-SNEG-2016-2026': {'sha256': hashlib.sha256(pk.read_bytes()).hexdigest(), 'bajtova': pk.stat().st_size, 'red': None}}
+            try:
+                s1 = cuvanje.prenos('RAJAC-DNEVNI-SNEG-2016-2026', pk)
+                s2 = cuvanje.prenos('RAJAC-DNEVNI-SNEG-2016-2026', pk)  # поновљено: без преписивања
+                assert s1 == s2 and (home / 'istorijska-arhiva/RAJAC-DNEVNI-SNEG-2016-2026.zip.sha256').is_file()
+                ok, tab = cuvanje.stanje_servera()
+                assert not ok and [x for x in tab if x['na_serveru_ispravno']] == [{'naziv': 'RAJAC-DNEVNI-SNEG-2016-2026', 'na_serveru_ispravno': True}]
+                lose = td / 'lose.zip'; lose.write_bytes(b'x' * 10)
+                try:
+                    cuvanje.prenos('RAJAC-DNEVNI-SNEG-2016-2026', lose)
+                    raise AssertionError('neproveren paket prenet')
+                except SystemExit:
+                    pass
+            finally:
+                cuvanje.otisci = stari
+            print('PASS FTPS trajni prenos istorijskog paketa: SHA sa servera, bez prepisivanja, stanje servera')
         finally:
             srv.close_all()
     print('FTPS TESTOVI PROSLI')

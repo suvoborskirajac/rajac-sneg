@@ -10,6 +10,10 @@ on:
         description: 'Osvezi sve (ne samo one kojima istice rok za manje od 30 dana)'
         type: boolean
         default: false
+      prenos_na_server:
+        description: 'Posle provere trajno preneti pakete na server (FTPS iz GitHub Secrets, fascikla istorijska-arhiva)'
+        type: boolean
+        default: false
   push:
     branches: [laboratorija-proba]
     paths: [proba/cuvanje.json]
@@ -32,7 +36,7 @@ jobs:
       - id: p
         env:
           GH_TOKEN: ${{ github.token }}
-          SVI: ${{ github.event_name == 'push' || inputs.svi }}
+          SVI: ${{ github.event_name == 'push' || inputs.svi || inputs.prenos_na_server }}
         run: |
           args=(popis --repo "$GITHUB_REPOSITORY" --izlaz popis-arhive.json)
           [[ "$SVI" == "true" ]] && args+=(--svi)
@@ -63,6 +67,16 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ID}/zip" > preuzeto.zip
           python arhiva/cuvanje.py priprema "$IME" preuzeto.zip izlaz
           ls -l izlaz
+      - name: Trajni prenos na server (samo na zahtev)
+        if: inputs.prenos_na_server == true
+        env:
+          IME: ${{ matrix.paket.ime }}
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
+        run: python arhiva/cuvanje.py prenos "$IME" "izlaz/${IME}.zip"
       - name: Novi primerak (90 dana)
         uses: actions/upload-artifact@v4
         with:
@@ -71,3 +85,20 @@ jobs:
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
+
+  stanje-servera:
+    needs: osvezi
+    if: always() && inputs.prenos_na_server == true
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Da li je cela istorijska arhiva na serveru ispravna
+        env:
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
+        run: python3 arhiva/cuvanje.py stanje-servera --izlaz stanje-servera.json

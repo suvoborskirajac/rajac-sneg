@@ -6,3 +6,5 @@ rasterio==1.5.2
 shapely==2.2.0
 pyproj==3.8.0
 matplotlib==3.11.2
+# pillow dolazi uz matplotlib (atlas PNG); ovde se navodi izricito.
+pillow
