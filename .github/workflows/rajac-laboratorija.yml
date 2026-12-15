@@ -16,7 +16,7 @@ on:
         type: choice
         options: [katalog, daily, backfill, provera]
       odrediste:
-        description: 'server = piorajac.rs (FTPS); artefakt = privremeno, 7 dana, dok server nije spreman'
+        description: 'server = piorajac.rs (FTPS); artefakt = privremeno, 90 dana, dok server nije spreman'
         required: true
         default: artefakt
         type: choice
@@ -151,7 +151,7 @@ jobs:
           path: operativni-status.json
           retention-days: 90
           if-no-files-found: warn
-      - name: Privremeno odrediste (7 dana)
+      - name: Privremeno odrediste (90 dana)
         if: always() && env.ODREDISTE == 'artefakt' && env.MODE != 'katalog'
         uses: actions/upload-artifact@v4
         with:

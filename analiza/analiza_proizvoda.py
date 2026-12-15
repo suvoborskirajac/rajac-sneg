@@ -23,7 +23,7 @@ LAYERS={'FSC':{'FSCOG.tif','FSCTOC.tif','FSCOG-QA.tif','FSCTOC-QA.tif','QAFLAGS.
 def require(ok,msg):
     if not ok: raise ValueError(msg)
 def sha(b): return hashlib.sha256(b).hexdigest()
-def run(package,boundary,out):
+def run(package,boundary,out,karte=True):
     gb=boundary.read_bytes();g=unary_union([shape(f['geometry']) for f in json.loads(gb)['features']]);g=transform(Transformer.from_crs(4326,32634,always_xy=True).transform,g)
     require(g.is_valid and 17e6<g.area<18.5e6,'Invalid PIO geometry');area=g.area/10000
     out.mkdir(parents=True,exist_ok=True)
@@ -60,7 +60,16 @@ def run(package,boundary,out):
         result=[]
         for rule,mask in rules.items():
             v=float(w[mask].sum());s=float((w[mask]*a[mask]).sum()/100) if v else None
-            result.append(dict(pravilo=rule,valid_ha=v,valid_pct=100*v/area,snow_ha=s,snow_pct_valid=100*s/v if v else None,lower_pct_total=100*s/area if v else None,upper_pct_total=100*(s+area-v)/area if v else None,statut='validno' if v else 'nema_validnih_piksela'))
+            row=dict(pravilo=rule,valid_ha=v,valid_pct=100*v/area,snow_ha=s,snow_pct_valid=100*s/v if v else None,lower_pct_total=100*s/area if v else None,upper_pct_total=100*(s+area-v)/area if v else None,statut='validno' if v else 'nema_validnih_piksela')
+            # Дорада лабораторије (дец. 2026): удео без поузданог осматрања и старост GFSC осматрања.
+            row['bez_osmatranja_pct']=100-100*v/area
+            if k=='GFSC':
+                mm=mask&mat&(at>0)&(age>=0)&(w>0)
+                if mm.any():
+                    ag=age[mm].astype(float);ww=w[mm];o=np.argsort(ag);cw=np.cumsum(ww[o])/ww.sum()
+                    row['starost_dana']={'medijana':float(ag[o][np.searchsorted(cw,.5)]),'p90':float(ag[o][np.searchsorted(cw,.9)]),'max':float(ag.max()),'udeo_do_1_dan_pct':float(100*ww[ag<=1].sum()/ww.sum())}
+                else: row['starost_dana']=None
+            result.append(row)
         actual={}
         for rule,mask in rules.items():
             if not mask.any(): actual[rule]=None;continue
@@ -70,6 +79,11 @@ def run(package,boundary,out):
                 actual[rule]={'start_utc':datetime.fromtimestamp(int(at[mask].min()),timezone.utc).isoformat(),'end_utc':datetime.fromtimestamp(int(at[mask].max()),timezone.utc).isoformat(),'source':'AT'} if mask.any() else None
         payload={'schema_version':1,'proizvod':k,'datum_proizvoda':dt.isoformat(),'product_id':p['Id'],'naziv':name,'granica_sha256':sha(gb),'area_ha':area,'rezolucija_m':20 if k=='FSC' else 60,'publication_utc':p.get('PublicationDate'),'modification_utc':p.get('ModificationDate'),'osmatranja_utc_po_pravilu':actual,'upozorenje':'FSC/GFSC процена; нема новог осматрања сваког дана. GFSC старост зависи од пиксела. QA правила верификовати за верзију производа.','statistika':result}
         (out/'statistika.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8')
+        # Слојеви за интерактивни атлас: 0–100 снежна фракција, 254 изван ПИО, 255 нема поузданог осматрања.
+        for rule in ('raw','qa1'):
+            lay=np.where(w>0,np.where(rules[rule],np.clip(a,0,100),255),254).astype('uint8')
+            with rasterio.open(out/f'sloj_{rule}.tif','w',driver='GTiff',height=lay.shape[0],width=lay.shape[1],count=1,dtype='uint8',crs='EPSG:32634',transform=t,nodata=254,compress='deflate') as dst: dst.write(lay,1)
+        if not karte: return payload
         plt.rcParams.update({'font.family':'DejaVu Sans','font.size':10})
         for rule in ('raw','qa1'):
             masked=np.where(rules[rule],a,np.nan);fig,ax=plt.subplots(figsize=(10,4.4),layout='constrained');im=ax.imshow(masked,extent=(b.left,b.right,b.bottom,b.top),cmap='Blues',vmin=0,vmax=100,interpolation='nearest')
