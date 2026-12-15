@@ -3,6 +3,10 @@ on:
   # Dnevni raspored se ukljucuje tek posle uspesnog prenosa na server i provere uvoza.
   # schedule:
   #   - cron: '23 7 * * *'
+  # Probna izvrsenja: izmena proba/zadatak.json na grani laboratorija-proba (parametri se proveravaju).
+  push:
+    branches: [laboratorija-proba]
+    paths: ['proba/zadatak.json']
   workflow_dispatch:
     inputs:
       mode:
@@ -50,6 +54,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Parametri
+        env:
+          IN_MODE: ${{ inputs.mode }}
+          IN_ODREDISTE: ${{ inputs.odrediste }}
+          IN_FROM: ${{ inputs.from_date }}
+          IN_TO: ${{ inputs.to_date }}
+          IN_LIMIT: ${{ inputs.limit }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          if os.environ.get('GITHUB_EVENT_NAME') == 'push':
+              z = json.loads(Path('proba/zadatak.json').read_text())
+          else:
+              z = {'mode': os.environ['IN_MODE'], 'odrediste': os.environ['IN_ODREDISTE'], 'from_date': os.environ.get('IN_FROM', ''),
+                   'to_date': os.environ.get('IN_TO', ''), 'limit': os.environ.get('IN_LIMIT') or '400'}
+          assert z['mode'] in ('katalog', 'daily', 'backfill', 'provera'), 'mode'
+          assert z['odrediste'] in ('artefakt', 'server'), 'odrediste'
+          for k in ('from_date', 'to_date'):
+              assert z.get(k, '') == '' or re.fullmatch(r'20\d\d-\d\d-\d\d', z[k]), k
+          assert re.fullmatch(r'\d{1,4}', str(z.get('limit', '400'))), 'limit'
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f"MODE={z['mode']}\nODREDISTE={z['odrediste']}\nFROM_DATE={z.get('from_date', '')}\nTO_DATE={z.get('to_date', '')}\nLIMIT={z.get('limit', '400')}\n")
+          print('PARAMETRI:', z)
+          PY
       - name: Instalacija
         run: |
           python -m pip install --only-binary=:all: -r requirements-operativni.txt
@@ -61,7 +90,7 @@ jobs:
           python testovi/test_ftps.py > test-ftps.log 2>&1 || { tail -40 test-ftps.log; exit 1; }
           grep -E '^PASS|^FTPS' test-ftps.log
       - name: Vracanje privremenog odredista iz prethodnog artefakta
-        if: inputs.odrediste == 'artefakt' && inputs.mode != 'katalog'
+        if: env.ODREDISTE == 'artefakt' && env.MODE != 'katalog'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -76,11 +105,6 @@ jobs:
           fi
       - name: Operativni tok
         env:
-          MODE: ${{ inputs.mode }}
-          ODREDISTE: ${{ inputs.odrediste }}
-          FROM_DATE: ${{ inputs.from_date }}
-          TO_DATE: ${{ inputs.to_date }}
-          LIMIT: ${{ inputs.limit }}
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
           RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
@@ -98,7 +122,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "## Snezna laboratorija: ${{ inputs.mode }} / ${{ inputs.odrediste }}"
+            echo "## Snezna laboratorija: $MODE / $ODREDISTE"
             echo '```json'
             cat operativni-status.json 2>/dev/null || echo '{"status":"nema izvestaja"}'
             echo '```'
@@ -112,7 +136,7 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
       - name: Privremeno odrediste (7 dana)
-        if: always() && inputs.odrediste == 'artefakt' && inputs.mode != 'katalog'
+        if: always() && env.ODREDISTE == 'artefakt' && env.MODE != 'katalog'
         uses: actions/upload-artifact@v4
         with:
           name: RAJAC-LAB-PROBNO-ODREDISTE
