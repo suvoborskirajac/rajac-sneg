@@ -80,7 +80,7 @@
     const dl = el('dl');
     red(dl, 'Сезона', `${sp.sezona} (1. септембар – 31. август)`);
     red(dl, 'Производ', 'SP · 20 m, годишња фенологија снега');
-    if (s) {
+    if (s && s.scd_dana) {
       red(dl, 'Трајање снега, просек ПИО', `${broj(s.scd_dana.sredina)} дана (медијана ${broj(s.scd_dana.medijana, 0)}, P10–P90 ${broj(s.scd_dana.p10, 0)}–${broj(s.scd_dana.p90, 0)})`);
       red(dl, 'Површина са ≥ 60 дана снега', `${broj(s.ha_scd_ge_60, 1)} ha`);
       const o = s.pocetak_SCO || {}, k = s.kraj_SCM || {};

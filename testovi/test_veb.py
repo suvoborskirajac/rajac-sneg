@@ -123,7 +123,8 @@ def main(javno):
             assert '120 дана и више' in s['legenda'] and 'није дефинисано: SCD < 60 дана' in s['legenda_sco'], s
             assert o['nazad']['pravila'] == ['raw', 'qa1'] and 'Испод 5 % не значи сигурно без снега' in o['nazad']['legenda'], o['nazad']
             ix = o['index']
-            assert [r[0] for r in ix['sp_redovi']] == ['2025/2026', '2026/2027'], ix['sp_redovi']
+            assert [r[0] for r in ix['sp_redovi']] == ['2024/2025', '2025/2026', '2026/2027'], ix['sp_redovi']
+            assert ix['sp_redovi'][0][4:6] == ['—', '—'], ix['sp_redovi'][0]  # сезона без снега ≥ 60 дана (тест 19): нема почетка ни краја
             assert any(x.endswith('graf_sp_trajanje.png') for x in ix['sp_slike']) and any(x.endswith('-scd.png') for x in ix['sp_slike']), ix
             assert len(ix['karte']) == 4 and all('-P7D-' in x or '-S2' in x for x in ix['karte']), ix['karte']
             print('PASS V3 pocetna strana: tabela godisnjeg SP, grafikoni i karte sa novim nazivima')
