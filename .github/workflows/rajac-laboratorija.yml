@@ -1,0 +1,122 @@
+name: RAJAC - Snezna laboratorija (operativni tok)
+on:
+  # Dnevni raspored se ukljucuje tek posle uspesnog prenosa na server i provere uvoza.
+  # schedule:
+  #   - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'katalog = samo popis; backfill/daily = preuzimanje i obrada; provera = SHA svih datoteka na odredistu'
+        required: true
+        default: katalog
+        type: choice
+        options: [katalog, daily, backfill, provera]
+      odrediste:
+        description: 'server = piorajac.rs (FTPS); artefakt = privremeno, 7 dana, dok server nije spreman'
+        required: true
+        default: artefakt
+        type: choice
+        options: [artefakt, server]
+      from_date:
+        description: 'Opcioni pocetak YYYY-MM-DD (ukljucen); prazno = 2026-09-01'
+        required: false
+        type: string
+      to_date:
+        description: 'Opcioni kraj YYYY-MM-DD (iskljucen); prazno = sutra'
+        required: false
+        type: string
+      limit:
+        description: 'Najvise novih proizvoda sa Copernicus-a u jednom pokretanju'
+        required: false
+        default: '400'
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rajac-snezna-laboratorija
+  cancel-in-progress: false
+jobs:
+  laboratorija:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      MPLBACKEND: Agg
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalacija
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-operativni.txt
+          python -m zipfile -e rajac-ulazi.zip ulazi
+      - name: Provera bez mreze (lazni Copernicus i FTPS)
+        run: |
+          python testovi/test_operativni.py > test-operativni.log 2>&1 || { tail -40 test-operativni.log; exit 1; }
+          grep -E '^PASS|^SVI' test-operativni.log
+          python testovi/test_ftps.py > test-ftps.log 2>&1 || { tail -40 test-ftps.log; exit 1; }
+          grep -E '^PASS|^FTPS' test-ftps.log
+      - name: Vracanje privremenog odredista iz prethodnog artefakta
+        if: inputs.odrediste == 'artefakt' && inputs.mode != 'katalog'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=RAJAC-LAB-PROBNO-ODREDISTE&per_page=1" --jq '.artifacts[0] | select(.expired==false) | .id' || true)
+          mkdir -p odrediste
+          if [ -n "$id" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > prethodno.zip
+            python -m zipfile -e prethodno.zip odrediste
+            echo "Vraceno privremeno odrediste iz artefakta $id"
+          else
+            echo "Nema prethodnog privremenog odredista; pocinje prazno"
+          fi
+      - name: Operativni tok
+        env:
+          MODE: ${{ inputs.mode }}
+          ODREDISTE: ${{ inputs.odrediste }}
+          FROM_DATE: ${{ inputs.from_date }}
+          TO_DATE: ${{ inputs.to_date }}
+          LIMIT: ${{ inputs.limit }}
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
+        run: |
+          args=("$MODE" --input ulazi --limit "${LIMIT:-400}")
+          if [[ "$ODREDISTE" == "artefakt" ]]; then args+=(--lokalno odrediste); fi
+          if [[ -n "$FROM_DATE" ]]; then args+=(--from-date "$FROM_DATE"); fi
+          if [[ -n "$TO_DATE" ]]; then args+=(--to-date "$TO_DATE"); fi
+          python -u operativni/operativni.py "${args[@]}"
+      - name: Pregled rezultata
+        if: always()
+        run: |
+          {
+            echo "## Snezna laboratorija: ${{ inputs.mode }} / ${{ inputs.odrediste }}"
+            echo '```json'
+            cat operativni-status.json 2>/dev/null || echo '{"status":"nema izvestaja"}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Izvestaj izvrsenja
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAJAC-LAB-STATUS-${{ github.run_id }}-${{ github.run_attempt }}
+          path: operativni-status.json
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Privremeno odrediste (7 dana)
+        if: always() && inputs.odrediste == 'artefakt' && inputs.mode != 'katalog'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAJAC-LAB-PROBNO-ODREDISTE
+          path: odrediste/
+          retention-days: 7
+          if-no-files-found: ignore
+          include-hidden-files: false

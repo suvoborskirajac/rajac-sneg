@@ -1,0 +1,11 @@
+# Зависности оперативног тока снежне лабораторије (Python 3.12, ubuntu-24.04).
+boto3==1.45.0
+requests==2.34.2
+numpy==2.5.5
+rasterio==1.5.2
+shapely==2.2.0
+pyproj==3.8.0
+matplotlib==3.11.2
+# само за тестове без мреже
+pyftpdlib==2.2.0
+pyopenssl==26.5.1
