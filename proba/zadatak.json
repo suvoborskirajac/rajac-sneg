@@ -1,1 +1,1 @@
-{"mode": "daily", "odrediste": "artefakt", "from_date": "", "to_date": "", "limit": "400", "napomena": "v2: ponovna analiza novim algoritmom, JSON interfejs i atlas"}
+{"mode": "backfill", "odrediste": "artefakt", "from_date": "", "to_date": "", "limit": "400", "napomena": "v2: ponovna analiza svih 96 proizvoda iz sacuvanih paketa, bez novog preuzimanja"}
