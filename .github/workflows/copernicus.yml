@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 jobs:
-  pretraga-snega:
+  preuzimanje-snega:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - name: Priprema Python okruzenja
@@ -18,19 +18,22 @@ jobs:
           python-version: "3.11"
 
       - name: Instalacija biblioteka
-        run: pip install boto3 requests
+        run: python -m pip install boto3 rasterio
 
-      - name: Pretraga Copernicus podataka za Rajac
+      - name: Preuzimanje originalnih podataka
         env:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
         run: |
           python - <<'PY'
           import os
-          import requests
+          import json
+          import hashlib
+          from pathlib import Path
           import boto3
+          import rasterio
+          from rasterio.windows import Window
           from botocore.config import Config
-          from botocore.exceptions import ClientError
 
           s3 = boto3.client(
               "s3",
@@ -40,102 +43,132 @@ jobs:
               region_name="default",
               config=Config(
                   signature_version="s3v4",
-                  s3={"addressing_style": "path"}
+                  s3={"addressing_style": "path"},
+                  connect_timeout=30,
+                  read_timeout=120,
+                  retries={"max_attempts": 3}
               )
           )
 
-          url = "https://catalogue.dataspace.copernicus.eu/odata/v1/Products"
-
-          aoi = (
-              "POLYGON((20.10 44.04,20.35 44.04,"
-              "20.35 44.24,20.10 44.24,20.10 44.04))"
+          base = (
+              "CLMS/bio-geophysical/snow_cover_extent/"
+              "clms_wsi_snow-phenology-s2_europe_utm_20m_yearly_v1/"
           )
 
-          datasets = {
-              "SP": "clms_wsi_snow-phenology-s2_europe_utm_20m_yearly_v1",
-              "FSC": "clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2",
-              "GFSC": "clms_wsi_gap-filled-fractional-snow-cover_europe_utm_60m_daily_v1"
-          }
+          year = 2016
+          tiles = ["T34TDP", "T34TDQ"]
 
-          for name, dataset in datasets.items():
+          layers = [
+              "SCD.tif",
+              "SCO.tif",
+              "SCM.tif",
+              "NOBS.tif",
+              "QAFLAGS.tif",
+              "SCD-QA.tif",
+              "SCO-QA.tif",
+              "SCM-QA.tif",
+              "MTD.xml"
+          ]
 
-              print("\n====================================")
-              print("KOLEKCIJA:", name)
+          output = Path("podaci")
+          output.mkdir(exist_ok=True)
 
-              if name == "SP":
-                  start = "2016-09-01"
-                  end = "2026-09-01"
-              else:
-                  start = "2026-01-01"
-                  end = "2026-02-01"
+          plan = []
+          manifest = []
 
-              query = (
-                  "Attributes/OData.CSC.StringAttribute/any("
-                  "a:a/Name eq 'datasetIdentifier' and "
-                  "a/OData.CSC.StringAttribute/Value eq "
-                  f"'{dataset}') and "
-                  f"OData.CSC.Intersects(area=geography'SRID=4326;{aoi}') and "
-                  f"ContentDate/Start ge '{start}T00:00:00.000Z' and "
-                  f"ContentDate/Start lt '{end}T00:00:00.000Z'"
+          for tile in tiles:
+              product = (
+                  f"CLMS_WSI_SP_020m_{tile}_"
+                  f"{year}0901P1Y_S2_V100"
               )
 
-              response = requests.get(
-                  url,
-                  params={
-                      "$filter": query,
-                      "$select": "Id,Name,S3Path,ContentDate",
-                      "$count": "true",
-                      "$top": 100,
-                      "$orderby": "ContentDate/Start asc"
-                  },
-                  timeout=120
-              )
+              folder = output / product
+              folder.mkdir(exist_ok=True)
 
-              if response.status_code != 200:
-                  print("KATALOG HTTP:", response.status_code)
-                  continue
-
-              data = response.json()
-              products = data.get("value", [])
-
-              print("UKUPNO PROIZVODA:",
-                    data.get("@odata.count", "Nije navedeno"))
-
-              if not products:
-                  print("NEMA REZULTATA")
-                  continue
-
-              for p in products[:20]:
-                  print(p["Name"])
-                  print("PUTANJA:", p.get("S3Path"))
-
-              path = products[0].get("S3Path")
-
-              if not path:
-                  print("S3 putanja nije dostupna.")
-                  continue
-
-              key = path.removeprefix("s3://")
-              key = key.lstrip("/")
-              key = key.removeprefix("eodata/")
-
-              try:
-                  result = s3.list_objects_v2(
-                      Bucket="eodata",
-                      Prefix=key,
-                      MaxKeys=20
+              for layer in layers:
+                  filename = f"{product}_{layer}"
+                  key = (
+                      f"{base}{year}/09/01/"
+                      f"{product}/{filename}"
                   )
 
-                  objects = result.get("Contents", [])
+                  info = s3.head_object(
+                      Bucket="eodata",
+                      Key=key
+                  )
 
-                  print("S3 DATOTEKE:", len(objects))
+                  size = info["ContentLength"]
+                  plan.append((key, folder / filename, size))
 
-                  for obj in objects:
-                      print(obj["Key"], obj["Size"], "bytes")
+          total = sum(item[2] for item in plan)
 
-              except ClientError as e:
-                  print("S3 GRESKA:",
-                        e.response["Error"]["Code"])
+          print("PLAN PREUZIMANJA")
+          print("Broj datoteka:", len(plan))
+          print("Velicina MB:", round(total / 1000000, 2))
 
-          print("\nPRETRAGA ZAVRSENA")
+          if total > 100_000_000:
+              raise SystemExit("Prekoracen probni limit od 100 MB.")
+
+          for key, target, size in plan:
+
+              s3.download_file(
+                  "eodata",
+                  key,
+                  str(target)
+              )
+
+              if target.stat().st_size != size:
+                  raise SystemExit("Neispravna velicina datoteke.")
+
+              record = {
+                  "datoteka": str(target),
+                  "s3_putanja": key,
+                  "velicina": size,
+                  "sha256": hashlib.sha256(
+                      target.read_bytes()
+                  ).hexdigest()
+              }
+
+              if target.suffix == ".tif":
+                  with rasterio.open(target) as src:
+                      if not src.crs:
+                          raise SystemExit("Nedostaje projekcija.")
+
+                      if any(abs(v - 20) > 0.01 for v in src.res):
+                          raise SystemExit("Neocekivana rezolucija.")
+
+                      src.read(1, window=Window(0, 0, 32, 32))
+
+                      record["crs"] = str(src.crs)
+                      record["rezolucija"] = list(src.res)
+                      record["dimenzije"] = [
+                          src.width, src.height
+                      ]
+                      record["granice"] = list(src.bounds)
+                      record["tip_podataka"] = src.dtypes[0]
+
+              manifest.append(record)
+              print("PREUZETO I PROVERENO:", target.name)
+
+          (output / "inventar.json").write_text(
+              json.dumps(manifest, indent=2, ensure_ascii=False),
+              encoding="utf-8"
+          )
+
+          print("================================")
+          print("PREUZIMANJE USPESNO ZAVRSENO")
+          print("Sezona: 2016/2017")
+          print("Rezolucija: 20 m")
+          print("Broj plocica:", len(tiles))
+          print("Broj datoteka:", len(manifest))
+          print("Ukupno MB:", round(total / 1000000, 2))
           PY
+
+      - name: Cuvanje preuzetih podataka
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAJAC-SNEG-2016-2017
+          path: podaci/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
