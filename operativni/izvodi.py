@@ -97,8 +97,9 @@ def sp_pravilo(x):
         return None
     return {'valid_ha': r2(x['valid_ha']), 'valid_pct': r2(x['valid_pct']), 'bez_osmatranja_pct': r2(x['bez_osmatranja_pct']),
             'statut': x.get('statut'), 'scd_dana': x['scd_dana'], 'scd_hektar_dana': x['scd_hektar_dana'],
-            'scd_klase_ha': {k: r2(v) for k, v in x['scd_klase_ha'].items()}, 'ha_scd_ge_60': r2(x['ha_scd_ge_60']),
-            'pocetak_SCO': x['sco'], 'kraj_SCM': x['scm']}
+            'scd_klase_ha': {k: r2(v) for k, v in x['scd_klase_ha'].items()} if x.get('scd_klase_ha') is not None else None,
+            'ha_scd_ge_60': r2(x['ha_scd_ge_60']) if x.get('ha_scd_ge_60') is not None else None,
+            'pocetak_SCO': x['sco'], 'kraj_SCM': x['scm']}  # без валидних пиксела (нпр. qa1 у сезони без снега ≥60 дана): None
 
 
 def sp_opis(stat):
@@ -295,17 +296,19 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
             if x is None:
                 continue
             kv = st.get('kvalitet') or {}
+            sd = x['scd_dana'] or {}
+            so, sm = x['pocetak_SCO'] or {}, x['kraj_SCM'] or {}
             sp_redovi.append({'sezona': st['sezona'], 'pravilo': pr, 'naziv': st['naziv'], 'oznaka': st.get('oznaka'),
-                              'valid_ha': x['valid_ha'], 'valid_pct': x['valid_pct'],
-                              'scd_sredina_dana': x['scd_dana']['sredina'], 'scd_sd_dana': x['scd_dana']['sd'],
-                              'scd_p10_dana': x['scd_dana']['p10'], 'scd_medijana_dana': x['scd_dana']['medijana'],
-                              'scd_p90_dana': x['scd_dana']['p90'], 'scd_max_dana': x['scd_dana']['max'],
+                              'valid_ha': x['valid_ha'], 'valid_pct': x['valid_pct'], 'statut': x['statut'],
+                              'scd_sredina_dana': sd.get('sredina'), 'scd_sd_dana': sd.get('sd'),
+                              'scd_p10_dana': sd.get('p10'), 'scd_medijana_dana': sd.get('medijana'),
+                              'scd_p90_dana': sd.get('p90'), 'scd_max_dana': sd.get('max'),
                               'scd_hektar_dana': x['scd_hektar_dana'], 'ha_scd_ge_60': x['ha_scd_ge_60'],
-                              'sco_medijana_datum': x['pocetak_SCO'].get('medijana_datum'), 'sco_p10_datum': x['pocetak_SCO'].get('p10_datum'),
-                              'sco_p90_datum': x['pocetak_SCO'].get('p90_datum'),
-                              'scm_medijana_datum': x['kraj_SCM'].get('medijana_datum'), 'scm_p10_datum': x['kraj_SCM'].get('p10_datum'),
-                              'scm_p90_datum': x['kraj_SCM'].get('p90_datum'),
-                              'sco_medijana_dan': x['pocetak_SCO'].get('medijana_dan'), 'scm_medijana_dan': x['kraj_SCM'].get('medijana_dan'),
+                              'sco_medijana_datum': so.get('medijana_datum'), 'sco_p10_datum': so.get('p10_datum'),
+                              'sco_p90_datum': so.get('p90_datum'),
+                              'scm_medijana_datum': sm.get('medijana_datum'), 'scm_p10_datum': sm.get('p10_datum'),
+                              'scm_p90_datum': sm.get('p90_datum'),
+                              'sco_medijana_dan': so.get('medijana_dan'), 'scm_medijana_dan': sm.get('medijana_dan'),
                               'qa_visok_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('0'), 'qa_srednji_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('1'),
                               'qa_nizak_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('2'), 'qa_minimalan_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('3'),
                               'nobs_medijana': (kv.get('nobs') or {}).get('medijana')})
@@ -314,7 +317,7 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
         w = csv.DictWriter(f, fieldnames=sp_polja)
         w.writeheader()
         w.writerows(sp_redovi)
-    raw_sp = [r for r in sp_redovi if r['pravilo'] == 'raw']
+    raw_sp = [r for r in sp_redovi if r['pravilo'] == 'raw' and r['scd_sredina_dana'] is not None]
     sp_slike = []
     if raw_sp:
         plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 10})

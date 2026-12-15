@@ -69,7 +69,7 @@
     const tb = document.querySelector('#sp tbody');
     (sp.sezone || []).forEach(z => {
       const r = z.pravila && z.pravila.raw;
-      if (!r) return;
+      if (!r || !r.scd_dana) return;  // нема валидних пиксела
       const q = (z.kvalitet && z.kvalitet.scd_qa_pct_povrsine) || {};
       const o = r.pocetak_SCO || {}, m = r.kraj_SCM || {};
       const tr = el('tr');

@@ -7,7 +7,7 @@
 нестанак из каталога, враћање базе из резерве, јавни изводи.
 Покретање: python testovi/test_operativni.py   (из корена репозиторијума, после распакивања rajac-ulazi.zip у ulazi/)
 """
-import json, os, shutil, sqlite3, sys, tempfile, zipfile
+import csv, json, os, shutil, sqlite3, sys, tempfile, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
@@ -56,11 +56,14 @@ def sloj(kind, layer, seed, dan, prazno=False):
     raise ValueError(layer)
 
 
+SP_SCD_MAX = 181  # тест 19 спушта на 50: сезона без иједног пиксела са SCD ≥ 60
+
+
 def sp_sloj(layer, h, w):
     """Реалистичан годишњи SP (uint16, nodata 65535): слојеви међусобно доследни као код Copernicus-а.
     SCO/SCM постоје само где је SCD ≥ 60; SCD-QA = 3 за свако SCD < 60."""
     g = np.random.default_rng(777)
-    scd = g.integers(0, 181, (h, w)).astype('uint16')
+    scd = g.integers(0, SP_SCD_MAX, (h, w)).astype('uint16')
     rupa = g.random((h, w)) < 0.02
     duga = scd >= 60
     sco = np.where(duga, g.integers(60, 120, (h, w)), 65535).astype('uint16')
@@ -421,6 +424,36 @@ def dodatni(td, dest, kat, s3, run):
     assert len(set(imena)) == 4 and all((dest / 'javno' / n).is_file() for n in imena), imena
     assert [s['datuma_sa_vise_osmatranja'] for s in j('api-atlas.json')['sezone'] if s['sezona'] == '2026/2027'] == [1]
     print('PASS 18 vise FSC osmatranja istog dana: jedinstveni nazivi, oba sloja sacuvana')
+
+    # 19. сезона без снега ≥ 60 дана (стварни случај GitHub 49642671125): qa1 нема валидних пиксела, извод не сме да падне
+    global SP_SCD_MAX
+    SP_SCD_MAX = 50
+    sz = arh / 'RAJAC-SNEG-2024.zip'
+    p = proizvod('SP', '2024-09-01'); hs3.dodaj('SP', p, 90)
+    SP_SCD_MAX = 181
+    tmp = td / 'h19'; tmp.mkdir()
+    root = op.preuzmi_i_iseci(hs3, 'SP', p, tmp, ULAZI, op.granica(ULAZI), {'source_bytes': 0})
+    m = json.loads((root / 'manifest.json').read_text())
+    man = []
+    with zipfile.ZipFile(sz, 'w') as z:
+        for s_ in m['slojevi']:
+            put = f"SP/{p['Name']}/{s_['datoteka']}"
+            z.write(root / s_['datoteka'], put)
+            man.append({**s_, 'datoteka': put})
+        z.writestr('manifest.jsonl', ''.join(json.dumps(x) + '\n' for x in man))
+        z.write(ULAZI / 'granica_radna.geojson', 'granica_radna.geojson')
+        z.writestr('USPESNO.json', json.dumps({'sezona': '2024/2025', 'proizvodi': 1, 'datoteke': len(man)}))
+    izv = istorija.obradi_sezonu(sz, 2024, ULAZI, td / 'istorija')
+    assert izv['obradjeno'] == 1 and not izv['greske'], izv
+    r = run('istorija')
+    assert r['status'] == 'success', r
+    z24 = [z for z in j('api-sp.json')['sezone'] if z['sezona'] == '2024/2025'][0]
+    assert z24['pravila']['qa1']['statut'] == 'nema_validnih_piksela' and z24['pravila']['qa1']['scd_klase_ha'] is None, z24['pravila']['qa1']
+    assert z24['pravila']['raw']['ha_scd_ge_60'] == 0 and z24['pravila']['raw']['pocetak_SCO']['medijana_datum'] is None, z24['pravila']['raw']
+    red = [x for x in csv.DictReader(open(dest / 'javno/sp-sezone.csv', encoding='utf-8')) if x['sezona'] == '2024/2025' and x['pravilo'] == 'qa1'][0]
+    assert red['statut'] == 'nema_validnih_piksela' and red['scd_sredina_dana'] == '', red
+    assert (dest / 'javno/graf_sp_trajanje.png').is_file() and j('api-dijagnostika.json')['nivo'] in ('ok', 'upozorenje')
+    print('PASS 19 SP sezona bez snega >= 60 dana: qa1 bez validnih piksela, izvodi i CSV ispravni')
 
 
 if __name__ == '__main__':
