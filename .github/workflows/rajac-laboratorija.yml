@@ -149,7 +149,7 @@ jobs:
         with:
           name: RAJAC-LAB-STATUS-${{ github.run_id }}-${{ github.run_attempt }}
           path: operativni-status.json
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: warn
       - name: Privremeno odrediste (7 dana)
         if: always() && env.ODREDISTE == 'artefakt' && env.MODE != 'katalog'
@@ -157,6 +157,6 @@ jobs:
         with:
           name: RAJAC-LAB-PROBNO-ODREDISTE
           path: odrediste/
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: ignore
           include-hidden-files: false
