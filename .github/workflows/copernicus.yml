@@ -7,75 +7,52 @@ permissions:
   contents: read
 
 jobs:
-  povezivanje:
+  s3-provera:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
-      - name: Dijagnostika pristupa Copernicus-u
+      - name: Instalacija S3 biblioteke
+        run: python3 -m pip install boto3
+
+      - name: Provera pristupa podacima o snegu
         env:
-          CDSE_USERNAME: ${{ secrets.CDSE_USERNAME }}
-          CDSE_PASSWORD: ${{ secrets.CDSE_PASSWORD }}
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
         run: |
           python3 - <<'PY'
           import os
-          import json
-          import urllib.request
-          import urllib.parse
-          import urllib.error
+          import boto3
+          from botocore.config import Config
 
-          username = os.environ.get("CDSE_USERNAME", "").strip()
-          password = os.environ.get("CDSE_PASSWORD", "")
-
-          if not username or not password:
-              raise SystemExit("Nedostaju pristupni podaci.")
-
-          url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
-
-          data = urllib.parse.urlencode({
-              "client_id": "cdse-public",
-              "grant_type": "password",
-              "username": username,
-              "password": password
-          }).encode()
-
-          req = urllib.request.Request(
-              url, data=data,
-              headers={"Content-Type":
-                       "application/x-www-form-urlencoded"}
+          s3 = boto3.client(
+              "s3",
+              endpoint_url="https://eodata.dataspace.copernicus.eu",
+              aws_access_key_id=os.environ["CDSE_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["CDSE_SECRET_KEY"],
+              region_name="default",
+              config=Config(s3={"addressing_style": "path"})
           )
 
-          try:
-              with urllib.request.urlopen(req, timeout=60) as response:
-                  result = json.load(response)
-              if not result.get("access_token"):
-                  raise SystemExit("Token nije dobijen.")
-              print("USPESNO POVEZIVANJE SA COPERNICUS-OM")
-          except urllib.error.HTTPError as e:
-              print("HTTP status:", e.code)
-              try:
-                  err = json.loads(e.read())
-                  code = err.get("error", "")
-                  desc = str(err.get("error_description", "")).lower()
-                  allowed = {
-                      "invalid_grant", "invalid_client",
-                      "invalid_request", "unauthorized_client",
-                      "access_denied", "temporarily_unavailable"
-                  }
-                  print("Tip greske:", code if code in allowed else "Drugo")
-                  if "invalid user credentials" in desc:
-                      print("Uzrok: Neprihvaceni pristupni podaci")
-                  elif "not fully set up" in desc:
-                      print("Uzrok: Nalog nije potpuno konfigurisan")
-                  elif "otp" in desc or "2fa" in desc:
-                      print("Uzrok: Potrebna dodatna autentifikacija")
-                  elif "disabled" in desc:
-                      print("Uzrok: Nalog je onemogucen")
-                  elif "verify" in desc:
-                      print("Uzrok: Potrebna verifikacija naloga")
-                  else:
-                      print("Uzrok: Potrebna dodatna provera")
-              except Exception:
-                  print("Server nije vratio citljivu dijagnostiku.")
-              raise SystemExit(1)
+          prefix = (
+              "CLMS/bio-geophysical/snow_cover_extent/"
+              "clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2/"
+          )
+
+          result = s3.list_objects_v2(
+              Bucket="eodata",
+              Prefix=prefix,
+              MaxKeys=5
+          )
+
+          print("S3 PRISTUP USPESAN")
+
+          files = result.get("Contents", [])
+          if not files:
+              raise SystemExit("Kolekcija nije pronadjena.")
+
+          for obj in files:
+              print(obj["Key"], obj["Size"], "bytes")
+
+          print("PRONADJENI PODACI O SNEGU - 20 m")
           PY
