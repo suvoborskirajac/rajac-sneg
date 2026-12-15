@@ -1,0 +1,19 @@
+# ПРИМЕР за ручну заштиту пробног сервиса лозинком (dokumentacija/ZASTITA-PROBNOG-SERVISA.md).
+# Не поставља се аутоматски. Препоручено је cPanel > Files > Directory Privacy.
+# Да би радио: копирати као .htaccess и заменити NALOG именом cPanel налога.
+# Датотека лозинке стоји ИЗВАН public_html; лозинку бира управљач и не уписује се овде.
+
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+AuthType Basic
+AuthName "Snezna laboratorija - proba"
+AuthUserFile /home/NALOG/.htpasswds/snezni-pokrivac-proba/passwd
+Require valid-user
+
+Options -Indexes
+<IfModule mod_headers.c>
+Header always set Cache-Control "private"
+Header always set X-Robots-Tag "noindex, nofollow"
+</IfModule>

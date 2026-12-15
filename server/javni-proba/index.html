@@ -42,6 +42,18 @@
   </section>
 
   <section class="kartica">
+    <h2>Годишње трајање снежног покривача</h2>
+    <p>Copernicus Snow Phenology (SP), 20 m: колико дана је снег лежао у свакој сезони и када је почињао и завршавао се најдужи снежни период.</p>
+    <div class="tabela-omot"><table id="sp">
+      <thead><tr><th>Сезона</th><th>Трајање, просек (дана)</th><th>P10–P90 (дана)</th><th>≥ 60 дана (ha)</th><th>Почетак, медијана</th><th>Крај, медијана</th><th>Висок и средњи квалитет (%)</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div id="sp-grafovi" class="mreza"></div>
+    <p class="napomena">Почетак и крај постоје само где снег траје најмање 60 дана. Copernicus сваком пикселу са краћим трајањем даје најнижу оцену квалитета.
+    Сателитска процена, не висина снега.</p>
+  </section>
+
+  <section class="kartica">
     <h2>Последњих 30 дана</h2>
     <div class="tabela-omot"><table id="dani">
       <thead><tr><th>Датум</th><th>Производ</th><th>Видљиво (%)</th><th>Снег на видљивом (%)</th><th>Оцена</th></tr></thead>
@@ -56,6 +68,7 @@
       <li><a href="podaci.php?f=mesecni_pregled.csv">Месечни преглед (CSV)</a></li>
       <li><a href="podaci.php?f=sezonski_pregled.csv">Сезонски преглед (CSV)</a></li>
       <li><a href="podaci.php?f=klimatologija-sezone.csv">Поређење сезона од 2016/2017 (CSV)</a></li>
+      <li><a href="podaci.php?f=sp-sezone.csv">Годишње трајање, почетак и крај снега по сезонама (CSV)</a></li>
     </ul>
   </section>
 </main>

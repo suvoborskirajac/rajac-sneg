@@ -38,6 +38,8 @@ def sloj(kind, layer, seed, dan, prazno=False):
         if prazno:
             a[:] = 205
         return a, 255
+    if kind == 'SP':
+        return sp_sloj(layer, h, w)
     if layer.endswith('-QA'):
         return rng.integers(0, 4, (h, w)).astype('uint8'), 255
     if layer == 'QAFLAGS':
@@ -50,8 +52,26 @@ def sloj(kind, layer, seed, dan, prazno=False):
         t0 = int(datetime(dan.year, dan.month, dan.day, 9, 30, tzinfo=timezone.utc).timestamp())
         return (t0 - 86400 * rng.integers(0, 7, (h, w))).astype('uint32'), 0
     if kind == 'SP':
-        return rng.integers(0, 200, (h, w)).astype('uint8'), 255
+        return sp_sloj(layer, h, w)
     raise ValueError(layer)
+
+
+def sp_sloj(layer, h, w):
+    """Реалистичан годишњи SP (uint16, nodata 65535): слојеви међусобно доследни као код Copernicus-а.
+    SCO/SCM постоје само где је SCD ≥ 60; SCD-QA = 3 за свако SCD < 60."""
+    g = np.random.default_rng(777)
+    scd = g.integers(0, 181, (h, w)).astype('uint16')
+    rupa = g.random((h, w)) < 0.02
+    duga = scd >= 60
+    sco = np.where(duga, g.integers(60, 120, (h, w)), 65535).astype('uint16')
+    scm = np.where(duga, np.minimum(sco.astype(int) + scd.astype(int), 360), 65535).astype('uint16')
+    qa = np.where(duga, g.integers(0, 3, (h, w)), 3).astype('uint16')
+    a = {'SCD': scd, 'SCO': sco, 'SCM': scm, 'SCD-QA': qa, 'NOBS': g.integers(20, 80, (h, w)).astype('uint16'),
+         'SCO-QA': np.where(duga, g.integers(1, 10, (h, w)), 65535).astype('uint16'),
+         'SCM-QA': np.where(duga, g.integers(1, 10, (h, w)), 65535).astype('uint16'),
+         'QAFLAGS': g.integers(0, 4, (h, w)).astype('uint16')}[layer].copy()
+    a[rupa] = 65535
+    return a, 65535
 
 
 class LazniS3:
@@ -86,10 +106,10 @@ class LazniS3:
         shutil.copyfile(self.obj[key], target)
 
 
-def proizvod(kind, dan, ver=None, mod='2026-12-10T10:00:00.000Z', pid=None):
+def proizvod(kind, dan, ver=None, mod='2026-12-10T10:00:00.000Z', pid=None, vreme='093819', sat='S2A'):
     d = dan.replace('-', '')
     if kind == 'FSC':
-        name = f'CLMS_WSI_FSC_020m_T34TDP_{d}T093819_S2A_{ver or "V200"}'
+        name = f'CLMS_WSI_FSC_020m_T34TDP_{d}T{vreme}_{sat}_{ver or "V200"}'
         coll = 'clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2'
     elif kind == 'SP':
         name = f'CLMS_WSI_SP_020m_T34TDP_{d}P1Y_S2_{ver or "V100"}'
@@ -99,7 +119,7 @@ def proizvod(kind, dan, ver=None, mod='2026-12-10T10:00:00.000Z', pid=None):
         coll = 'clms_wsi_gap-filled-fractional-snow-cover_europe_utm_60m_daily_v1'
     return {'Id': pid or f'id-{kind}-{d}-{ver or "x"}', 'Name': name, 'ModificationDate': mod, 'PublicationDate': mod,
             'S3Path': f'/eodata/CLMS/bio-geophysical/snow_cover_extent/{coll}/{dan[:4]}/{dan[5:7]}/{dan[8:]}/{name}',
-            'ContentDate': {'Start': dan + 'T09:38:19.000Z', 'End': dan + 'T09:38:19.000Z'}}
+            'ContentDate': {'Start': dan + f'T{vreme[:2]}:{vreme[2:4]}:{vreme[4:]}.000Z', 'End': dan + f'T{vreme[:2]}:{vreme[2:4]}:{vreme[4:]}.000Z'}}
 
 
 class LazniKatalog:
@@ -133,7 +153,9 @@ def main():
             assert broj(dest, 'dnevni-proizvodi') == 2 and broj(dest, 'rezultati-ulaz') == 2
             st = json.loads((dest / 'javno/status.json').read_text())
             assert st['status'] in ('novi_podaci', 'zastareli_podaci') and st['najnovije']['FSC']['datum_proizvoda'] == '2026-12-01'
-            assert (dest / 'javno/index.json').is_file() and (dest / 'javno/karta-2026-12-01-GFSC-qa1.png').is_file()
+            kq = json.loads((dest / 'javno/api-aktuelno.json').read_text())['najnovije']['GFSC']['karte']['qa1']
+            assert kq.startswith('karta-2026-12-01-GFSC-P7D-V102-') and kq.endswith('-qa1.png'), kq
+            assert (dest / 'javno/index.json').is_file() and (dest / 'javno' / kq).is_file()
             with zipfile.ZipFile(dest / 'dnevni-proizvodi' / (op.identity(kat.rows[0][1]) + '.zip')) as z:
                 with rasterio.open(z.open([n for n in z.namelist() if n.endswith('FSCOG.tif')][0])) as src:
                     assert src.res == (20.0, 20.0) and src.crs.to_epsg() == 32634  # изворна мрежа, без ресемпловања
@@ -254,6 +276,8 @@ def main():
             assert r['status'] == 'success' and r['counts'].get('vec_sacuvano', 0) >= 8
             print('PASS 12 ostecena baza zaustavlja rad; vracanje iz rezerve')
             dodatni(td, dest, kat, s3, run)
+            if os.environ.get('RAJAC_TEST_JAVNO'):  # јавни изводи теста за проверу веб страница (testovi/test_veb.py)
+                shutil.copytree(dest / 'javno', os.environ['RAJAC_TEST_JAVNO'], dirs_exist_ok=True)
         finally:
             os.chdir(cwd)
     print('SVI TESTOVI PROSLI')
@@ -275,15 +299,24 @@ def dodatni(td, dest, kat, s3, run):
     assert ((od, ('FSC', 'GFSC')) in pozivi) and (('2026-09-01', ('SP',)) in pozivi), pozivi
     assert r['counts'].get('novi_rasteri') == 1 and r['sezona'] == izvodi.sez(danas), r
     db = sqlite3.connect(dest / 'baza/ledger.sqlite')
-    assert db.execute('SELECT stanje, sezona FROM proizvodi WHERE naziv=?', (sp['Name'],)).fetchone() == ('bez_analize', '2026/2027')
+    assert db.execute('SELECT stanje, sezona FROM proizvodi WHERE naziv=?', (sp['Name'],)).fetchone() == ('arhivirano', '2026/2027')
     db.close()
-    print('PASS 13 sezona, provera poslednjih 30 dana, godisnji SP ukljucen automatski')
+    aps = json.loads((dest / 'javno/api-sp.json').read_text())
+    z = aps['sezone'][-1]
+    assert aps['broj_sezona'] == 1 and z['sezona'] == '2026/2027' and z['pravila']['raw']['scd_dana']['max'] <= 180, z
+    assert z['pravila']['raw']['ha_scd_ge_60'] <= z['pravila']['raw']['valid_ha'] and set(z['karte']) == {'scd', 'sco', 'scm', 'qa'}
+    assert all((dest / 'javno' / v).is_file() for v in z['karte'].values()) and all((dest / 'javno' / v['png']).is_file() for v in z['atlas'].values())
+    assert (dest / 'javno/sp-sezone.csv').read_text().count('\n') == 3 and (dest / 'javno/graf_sp_trajanje.png').is_file()
+    assert json.loads((dest / 'javno/atlas-2026-2027.json').read_text())['godisnji_SP']['oznaka'] == z['oznaka']
+    print('PASS 13 sezona, provera poslednjih 30 dana, godisnji SP ukljucen i analiziran (trajanje, pocetak, kraj, kvalitet)')
 
     # 14. JSON интерфејс и атлас
     j = lambda n: json.loads((dest / 'javno' / n).read_text())
     for n in ('api-aktuelno.json', 'api-atlas.json', 'api-klimatologija.json', 'api-studija.json', 'api-turizam.json',
               'api-kamere.json', 'api-parcele.json', 'api-laboratorija.json', 'api-dijagnostika.json', 'atlas-2026-2027.json'):
-        assert j(n)['schema_version'] == 1, n
+        assert j(n)['schema_version'] == (1 if n == 'api-dijagnostika.json' else izvodi.SCHEMA) == (1 if n == 'api-dijagnostika.json' else 2), n
+    assert 'bez_snega' not in ''.join((dest / 'javno' / n).read_text() for n in ('api-aktuelno.json', 'atlas-2026-2027.json', 'api-klimatologija.json'))
+    assert izvodi.klasa_dana({'valid_pct': 95.0, 'snow_pct_valid': 4.9}) == 'ispod_5_pct' and 'не значи сигурно без снега' in izvodi.OPIS_KLASE['ispod_5_pct']
     ak = j('api-aktuelno.json')
     g = ak['najnovije']['GFSC']
     assert g['pravila']['raw']['starost_dana']['medijana'] >= 0 and 'klasa_dana' in g['pravila']['raw']
@@ -295,6 +328,8 @@ def dodatni(td, dest, kat, s3, run):
     from PIL import Image
     im = Image.open(dest / 'javno' / sl['png'])
     assert im.mode == 'RGBA' and im.size[0] > 100
+    import atlas as atl
+    assert atl.OBRAZAC.match(sl['png']) and '-FSC-T093819-S2A-V200-' in sl['png'], sl['png']
     nula = at['2026-12-02']['FSC'][0]['pravila']['raw']
     assert nula['klasa_dana'] == 'nema_pouzdanih_osmatranja' and nula['snow_pct_valid'] is None  # нема осматрања ≠ без снега
     assert '2026-12-04' not in at or 'GFSC' in at['2026-12-04']
@@ -323,7 +358,7 @@ def dodatni(td, dest, kat, s3, run):
     hs3 = LazniS3(td / 's3h'); (td / 's3h').mkdir()
     man, ulazi = [], []
     with zipfile.ZipFile(sz, 'w') as z:
-        for i, (k, dan) in enumerate((('FSC', '2025-12-03'), ('GFSC', '2025-12-03'), ('GFSC', '2026-01-10'))):
+        for i, (k, dan) in enumerate((('FSC', '2025-12-03'), ('GFSC', '2025-12-03'), ('GFSC', '2026-01-10'), ('SP', '2025-09-01'))):
             p = proizvod(k, dan); hs3.dodaj(k, p, 40 + i)
             tmp = td / f'h{i}'; tmp.mkdir()
             root = op.preuzmi_i_iseci(hs3, k, p, tmp, ULAZI, op.granica(ULAZI), {'source_bytes': 0})
@@ -334,20 +369,24 @@ def dodatni(td, dest, kat, s3, run):
                 man.append({**s, 'datoteka': put})
         z.writestr('manifest.jsonl', ''.join(json.dumps(x) + '\n' for x in man))
         z.write(ULAZI / 'granica_radna.geojson', 'granica_radna.geojson')
-        z.writestr('USPESNO.json', json.dumps({'sezona': '2025/2026', 'proizvodi': 3, 'datoteke': len(man)}))
+        z.writestr('USPESNO.json', json.dumps({'sezona': '2025/2026', 'proizvodi': 4, 'datoteke': len(man)}))
     n0 = s3.preuzimanja + hs3.preuzimanja
     izv = istorija.obradi_sezonu(sz, 2025, ULAZI, td / 'istorija')
-    assert izv['obradjeno'] == 3 and not izv['greske'], izv
+    assert izv['obradjeno'] == 4 and izv['po_vrsti']['SP'] == 1 and not izv['greske'], izv
+    assert len(list((td / 'istorija/sp-javno').glob('*.png'))) == 8
     os.environ['RAJAC_ISTORIJA_DIR'] = str(td / 'istorija')
     r = run('istorija')
-    assert r['counts'].get('istorija_upisano') == 3, r['counts']
+    assert r['counts'].get('istorija_upisano') == 4 and r['counts'].get('istorija_sp_slike') == 8, r['counts']
     r = run('istorija')
-    assert r['counts'].get('istorija_vec_upisano') == 3 and s3.preuzimanja + hs3.preuzimanja == n0
+    assert r['counts'].get('istorija_vec_upisano') == 4 and s3.preuzimanja + hs3.preuzimanja == n0
+    aps = j('api-sp.json')
+    assert [z['sezona'] for z in aps['sezone']] == ['2025/2026', '2026/2027'], aps['sezone']
+    assert all((dest / 'javno' / v).is_file() for v in aps['sezone'][0]['karte'].values())
     kl = j('api-klimatologija.json')
     assert kl['sezone'] == ['2025/2026', '2026/2027'] and (dest / 'javno/graf_poredjenje_sezona.png').is_file()
     assert '2025/2026' in [s['sezona'] for s in j('api-atlas.json')['sezone']]
     lab = j('api-laboratorija.json')['baza']
-    assert lab['po_izvoru_aktivnih'].get('istorijski') == 3 and '2025/2026' in lab['po_sezoni_aktivnih']
+    assert lab['po_izvoru_aktivnih'].get('istorijski') == 4 and '2025/2026' in lab['po_sezoni_aktivnih']
     r = run('provera')
     assert r['status'] == 'success', r
     print('PASS 16 istorijska arhiva: uvoz bez preuzimanja, jedinstvena baza, poredjenje sezona, provera')
@@ -358,11 +397,30 @@ def dodatni(td, dest, kat, s3, run):
     e = dijagnostika.proveri_statistiku(s)
     assert {'raw:snow_ha', 'raw:snow_pct', 'qa1:snow_pct_bez_osmatranja'} <= set(e), e
     # стварни случај (GitHub 49628068557): осмотрена цела површина, разлика 1e-5 ha у покретном зарезу није грешка
-    s_ok = {'area_ha': 1780.123456, 'statistika': [{'pravilo': 'raw', 'valid_ha': 1780.123456 + 9e-6, 'snow_ha': 1780.123456 + 9e-6, 'snow_pct_valid': 100.0000001}]}
+    s_ok = {'area_ha': 1768.230639, 'statistika': [{'pravilo': 'raw', 'valid_ha': 1768.230639 + 9e-6, 'snow_ha': 1768.230639 + 9e-6, 'snow_pct_valid': 100.0000001}]}
+    assert 'povrsina_PIO' in dijagnostika.proveri_statistiku({**s_ok, 'area_ha': 1780.0})  # површина мора бити потврђених 1.768,23 ha
+    sp_los = {'proizvod': 'SP', 'area_ha': 1768.23, 'dana_u_sezoni': 365, 'statistika': [{'pravilo': 'raw', 'valid_ha': 1768.23,
+              'scd_dana': {'min': 0, 'medijana': 400, 'max': 500}, 'scd_klase_ha': {'0': 1.0}, 'ha_scd_ge_60': 1800.0,
+              'sco': {'definisano_ha': 10.0, 'medijana_dan': 200}, 'scm': {'definisano_ha': 10.0, 'medijana_dan': 100}}]}
+    assert {'raw:scd_dana', 'raw:scd_klase', 'raw:ha_scd_ge_60', 'raw:sco_posle_scm'} <= set(dijagnostika.proveri_statistiku(sp_los))
     assert dijagnostika.proveri_statistiku(s_ok) == [], dijagnostika.proveri_statistiku(s_ok)
     d = j('api-dijagnostika.json')
     assert d['nivo'] in ('ok', 'upozorenje'), d
-    print('PASS 17 dijagnostika: greske u statistici, stanje sistema')
+    print('PASS 17 dijagnostika: greske u statistici, SP doslednost, povrsina 1.768,23 ha, stanje sistema')
+
+    # 18. више FSC осматрања истог дана: сва се чувају, различити називи слојева, ниједно не преписује друго
+    jutro = proizvod('FSC', '2026-12-03', vreme='093819', sat='S2A', pid='id-a')
+    podne = proizvod('FSC', '2026-12-03', vreme='094751', sat='S2B', pid='id-b')
+    for i, p_ in enumerate((jutro, podne)):
+        kat.rows.append(('FSC', p_)); s3.dodaj('FSC', p_, 60 + i)
+    r = run(from_date='2026-12-03', to_date='2026-12-04')
+    assert r['counts'].get('novi_rasteri') == 2, r['counts']
+    lst = j('atlas-2026-2027.json')['datumi']['2026-12-03']['FSC']
+    assert len(lst) == 2 and lst[0]['naziv'] == jutro['Name'] and lst[1]['naziv'] == podne['Name'], [x['naziv'] for x in lst]
+    imena = [x['atlas'][pr]['png'] for x in lst for pr in ('raw', 'qa1')]
+    assert len(set(imena)) == 4 and all((dest / 'javno' / n).is_file() for n in imena), imena
+    assert [s['datuma_sa_vise_osmatranja'] for s in j('api-atlas.json')['sezone'] if s['sezona'] == '2026/2027'] == [1]
+    print('PASS 18 vise FSC osmatranja istog dana: jedinstveni nazivi, oba sloja sacuvana')
 
 
 if __name__ == '__main__':

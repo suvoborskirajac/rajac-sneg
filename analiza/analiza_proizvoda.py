@@ -25,7 +25,7 @@ def require(ok,msg):
 def sha(b): return hashlib.sha256(b).hexdigest()
 def run(package,boundary,out,karte=True):
     gb=boundary.read_bytes();g=unary_union([shape(f['geometry']) for f in json.loads(gb)['features']]);g=transform(Transformer.from_crs(4326,32634,always_xy=True).transform,g)
-    require(g.is_valid and 17e6<g.area<18.5e6,'Invalid PIO geometry');area=g.area/10000
+    require(g.is_valid and abs(g.area/10000-1768.23)<0.05,'Invalid PIO geometry: area differs from confirmed 1768.23 ha');area=g.area/10000
     out.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(package) as z:
         names=z.namelist();require(len(names)==len(set(names)) and len(names)<=16,'Unexpected ZIP entries')

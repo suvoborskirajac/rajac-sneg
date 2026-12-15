@@ -94,8 +94,8 @@ jobs:
           G: ${{ matrix.godina }}
         run: |
           python -u operativni/istorija.py "paket/RAJAC-SNEG-${G}.zip" "$G" --input ulazi --cilj istorija
-          du -sh istorija istorija/atlas
-          ls istorija/atlas | wc -l
+          du -sh istorija istorija/atlas istorija/sp-javno
+          echo "slojeva atlasa: $(ls istorija/atlas | wc -l), SP slika: $(ls istorija/sp-javno | wc -l)"
       - name: Rezultati sezone
         uses: actions/upload-artifact@v4
         with:
@@ -104,6 +104,7 @@ jobs:
             istorija/*.jsonl
             istorija/*.zip
             istorija/*.json
+            istorija/sp-javno/
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
@@ -183,7 +184,14 @@ jobs:
                       print('KLIMA', r['sezona'], r['proizvod'], 'prihvaceni', r.get('prihvaceni_dani'), 'snezni', r.get('snezni_dani_prihvaceni'),
                             'prvi', r.get('prvi_snezni_dan'), 'poslednji', r.get('poslednji_snezni_dan'), 'max_ha', r.get('max_snow_ha_ekvivalentno'))
           a = json.load(open('odrediste/javno/api-atlas.json', encoding='utf-8'))
-          print('ATLAS', [(s['sezona'], s['broj_datuma'], s['slojeva']) for s in a['sezone']])
+          print('ATLAS', [(s['sezona'], s['broj_datuma'], s['slojeva'], s.get('datuma_sa_vise_osmatranja')) for s in a['sezone']])
+          sp = json.load(open('odrediste/javno/api-sp.json', encoding='utf-8'))
+          for z in sp['sezone']:
+              r = z['pravila']['raw']; q = (z.get('kvalitet') or {}).get('scd_qa_pct_povrsine') or {}
+              print('SP', z['sezona'], 'SCD_sredina', r['scd_dana']['sredina'], 'medijana', r['scd_dana']['medijana'],
+                    'P10', r['scd_dana']['p10'], 'P90', r['scd_dana']['p90'], 'ha_ge_60', r['ha_scd_ge_60'],
+                    'SCO_med', r['pocetak_SCO'].get('medijana_datum'), 'SCM_med', r['kraj_SCM'].get('medijana_datum'),
+                    'QA', q, 'karte', len(z.get('karte') or {}), 'slojevi', len(z.get('atlas') or {}))
           d = json.load(open('odrediste/javno/api-dijagnostika.json', encoding='utf-8'))
           print('DIJAGNOSTIKA', d['nivo'], [n['kod'] for n in d['nalazi']])
           PY

@@ -4,13 +4,14 @@
 изворне слојеве сваког производа (FSC/<назив>/..., GFSC/<назив>/...) и manifest.jsonl
 са SHA-256 сваке датотеке. За сваки FSC и GFSC производ плочице T34TDP овај модул
 склапа исти производни пакет какав прави оперативни ток и покреће исту анализу
-(analiza/analiza_proizvoda.py), тако да историјска и оперативна статистика буду
+(analiza/analiza_proizvoda.py, за годишњи SP analiza/analiza_sp.py), тако да историјска и оперативна статистика буду
 непосредно упоредиве.
 
 Излаз за једну сезону:
   istorija-<YYYY>.jsonl              један ред по производу (метаподаци + статистика)
   istorija-<YYYY-YYYY>--qa-<alg>.zip  све анализе сезоне (statistika.json, slojevi, manifesti)
-  atlas/                              обојени слојеви атласа (PNG)
+  atlas/                              обојени слојеви атласа FSC/GFSC (PNG)
+  sp-javno/                           слојеви и карте годишњег SP (трајање, почетак, крај, квалитет)
 """
 import csv, hashlib, json, re, sys, tempfile, zipfile
 from pathlib import Path, PurePosixPath
@@ -20,7 +21,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / 'analiza'))
 from odrediste import digest, require  # noqa: E402
 
-VRSTE = ('FSC', 'GFSC')
+VRSTE = ('FSC', 'GFSC', 'SP')
 
 
 def katalog_iz_naziva(naziv, inv):
@@ -41,6 +42,7 @@ def obradi_sezonu(paket, godina, inputs, cilj, limit=None):
     paket, inputs, cilj = Path(paket), Path(inputs), Path(cilj)
     cilj.mkdir(parents=True, exist_ok=True)
     (cilj / 'atlas').mkdir(exist_ok=True)
+    (cilj / 'sp-javno').mkdir(exist_ok=True)
     granica = inputs / 'granica_radna.geojson'
     inv = {}
     with open(inputs / 'inventar_dnevnih.csv', encoding='utf-8-sig') as f:
@@ -88,8 +90,12 @@ def obradi_sezonu(paket, godina, inputs, cilj, limit=None):
                 pack(root, pz)
                 kljuc = naziv + '--istorija'
                 sz = analize / (kljuc + '--qa-' + alg + '.zip')
-                stat = analiziraj(pz, granica, sz, kljuc, karte=False)
-                stat['atlas'] = atlas.slojevi_iz_analize(sz, stat['datum_proizvoda'], vrsta, cilj / 'atlas')
+                sp = vrsta == 'SP'
+                stat = analiziraj(pz, granica, sz, kljuc, karte=sp)
+                stat['oznaka'] = atlas.oznaka(naziv, kljuc)
+                stat['atlas'] = atlas.slojevi_iz_analize(sz, stat['datum_proizvoda'], vrsta, cilj / ('sp-javno' if sp else 'atlas'), naziv, kljuc)
+                if sp:  # SP: један производ по сезони, статичке карте иду у јавни део
+                    stat['karte'] = atlas.karte_iz_analize(sz, stat['datum_proizvoda'], vrsta, cilj / 'sp-javno', naziv, kljuc)
                 redovi.append({'kljuc': kljuc, 'vrsta': vrsta, 'katalog': k, 'sezona': f'{godina}/{godina + 1}',
                                'sirovi_zip': f'RAJAC-SNEG-{godina}.zip#{vrsta}/{naziv}', 'sirovi_sha': paket_sha,
                                'sirovi_bajtova': sum(int(m.get('velicina_originala') or 0) for m in slojevi),

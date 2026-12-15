@@ -10,10 +10,16 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 PRAG_POKRIVENOSTI = 80.0      # % валидне површине ПИО да би дан био прихваћен (agregiraj)
-PRAG_BEZ_SNEGA = 5.0          # % снежне фракције валидне површине: испод = без снега
+PRAG_BEZ_SNEGA = 5.0          # % снежне фракције валидне површине: испод = класа ispod_5_pct (не значи сигурно без снега)
 PRAG_SNEG = 50.0              # ≥ = снежни дан
 ATRIBUCIJA = 'Copernicus Land Monitoring Service (CLMS), Европска унија. Изведени подаци ПИО „Рајац“.'
-SCHEMA = 1
+SCHEMA = 2
+# Промене шеме 1 → 2 (API.md): класа дана 'bez_snega' преименована у 'ispod_5_pct';
+# називи слојева и карата садрже ознаку осматрања и ревизије; додат годишњи SP (api-sp.json).
+PROMENE_SEME = {'2': {'klasa_dana': {'bez_snega': 'ispod_5_pct'}, 'pragovi': {'bez_snega_pct': 'ispod_5_pct'},
+                      'nazivi_slojeva': 'sloj-<датум>-<врста>-<осматрање>-<верзија>-<ревизија>-<правило>.png',
+                      'novo': ['api-sp.json', 'sp-sezone.csv', 'graf_sp_trajanje.png', 'graf_sp_fenologija.png']}}
+PRIHVACENE = ('ispod_5_pct', 'delimicno', 'sneg')
 
 
 def sada():
@@ -40,11 +46,11 @@ def klasa_dana(r):
     s = r.get('snow_pct_valid')
     if s is None:
         return 'nema_pouzdanih_osmatranja'
-    return 'bez_snega' if s < PRAG_BEZ_SNEGA else 'sneg' if s >= PRAG_SNEG else 'delimicno'
+    return 'ispod_5_pct' if s < PRAG_BEZ_SNEGA else 'sneg' if s >= PRAG_SNEG else 'delimicno'
 
 
 OPIS_KLASE = {'nema_proizvoda': 'нема сателитског производа', 'nema_pouzdanih_osmatranja': 'нема поузданог осматрања (облаци, QA)',
-              'nedovoljno_osmatranja': 'осматрано мање од 80 % парка', 'bez_snega': 'без снега (испод 5 %)',
+              'nedovoljno_osmatranja': 'осматрано мање од 80 % парка', 'ispod_5_pct': 'снежна фракција испод 5 % (занемарљива или неоткривена; не значи сигурно без снега)',
               'delimicno': 'делимичан снег (5–50 %)', 'sneg': 'снег (50 % и више)'}
 
 
@@ -73,13 +79,35 @@ def r2(v):
 
 
 def proizvod_opis(stat):
+    """Опис једног производа; 'oznaka' (осматрање, верзија, ревизија) га разликује од других производа истог дана."""
     kind = stat['proizvod']
+    if kind == 'SP':
+        return sp_opis(stat)
     osm = (stat.get('osmatranja_utc_po_pravilu') or {}).get('raw')
-    return {'vrsta': kind, 'naziv': stat['naziv'], 'datum_proizvoda': stat['datum_proizvoda'], 'rezolucija_m': stat.get('rezolucija_m'),
+    return {'vrsta': kind, 'naziv': stat['naziv'], 'oznaka': stat.get('oznaka'), 'datum_proizvoda': stat['datum_proizvoda'],
+            'rezolucija_m': stat.get('rezolucija_m'),
             'osmatranje_utc': osm, 'objavljeno_utc': stat.get('publication_utc'), 'izmenjeno_utc': stat.get('modification_utc'),
             'pravila': {p: kratko(stat, p) for p in ('raw', 'qa1')},
-            'karte': {p: f"karta-{stat['datum_proizvoda']}-{kind}-{p}.png" for p in ('raw', 'qa1')},
+            'karte': stat.get('karte') or {},
             'atlas': stat.get('atlas') or {}}
+
+
+def sp_pravilo(x):
+    if x is None:
+        return None
+    return {'valid_ha': r2(x['valid_ha']), 'valid_pct': r2(x['valid_pct']), 'bez_osmatranja_pct': r2(x['bez_osmatranja_pct']),
+            'statut': x.get('statut'), 'scd_dana': x['scd_dana'], 'scd_hektar_dana': x['scd_hektar_dana'],
+            'scd_klase_ha': {k: r2(v) for k, v in x['scd_klase_ha'].items()}, 'ha_scd_ge_60': r2(x['ha_scd_ge_60']),
+            'pocetak_SCO': x['sco'], 'kraj_SCM': x['scm']}
+
+
+def sp_opis(stat):
+    """Годишњи SP 20 m: трајање (SCD), почетак (SCO) и крај (SCM) најдужег снежног периода, квалитет (SCD-QA)."""
+    return {'vrsta': 'SP', 'naziv': stat['naziv'], 'oznaka': stat.get('oznaka'), 'sezona': stat['sezona'],
+            'datum_proizvoda': stat['datum_proizvoda'], 'rezolucija_m': stat.get('rezolucija_m'), 'dan_0': stat.get('dan_0'),
+            'dana_u_sezoni': stat.get('dana_u_sezoni'), 'izmenjeno_utc': stat.get('modification_utc'),
+            'pravila': {p: sp_pravilo(pravilo(stat, p)) for p in ('raw', 'qa1')}, 'kvalitet': stat.get('kvalitet'),
+            'karte': stat.get('karte') or {}, 'atlas': stat.get('atlas') or {}, 'upozorenje': stat.get('upozorenje')}
 
 
 def pisi(path, obj):
@@ -97,7 +125,9 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
     danas = end - timedelta(days=1)
     tek_od = pocetak_sezone(danas)
     tek = sez(danas)
-    stats = led.aktivne_statistike()
+    sve_stat = led.aktivne_statistike()
+    sp_stats = sorted([(k, s_) for k, s_ in sve_stat if s_['proizvod'] == 'SP'], key=lambda x: x[1]['datum_proizvoda'])
+    stats = [(k, s_) for k, s_ in sve_stat if s_['proizvod'] != 'SP']  # дневна агрегација: само FSC/GFSC
     # --- текућа сезона (компатибилно са index.json пробне странице)
     act = td / 'tekuca'
     act.mkdir()
@@ -127,7 +157,7 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
             for r in rr:
                 cnt[r['klasa_dana']] += 1
             sn = [r for r in rr if r['klasa_dana'] == 'sneg']
-            prih = [r for r in rr if r['klasa_dana'] in ('bez_snega', 'delimicno', 'sneg')]
+            prih = [r for r in rr if r['klasa_dana'] in PRIHVACENE]
             out.append({'sezona': s_, 'proizvod': k, 'pravilo': rule, 'dana_u_intervalu': len(rr), 'po_klasi_dana': dict(cnt),
                         'prihvaceni_dani': len(prih), 'snezni_dani_prihvaceni': len(sn),
                         'udeo_sneznih_medju_prihvacenim_pct': r2(100 * len(sn) / len(prih)) if prih else None,
@@ -139,7 +169,7 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
     klima = {'GFSC_raw': sezonski('GFSC', 'raw'), 'FSC_qa1': sezonski('FSC', 'qa1')}
     mesecno = defaultdict(lambda: defaultdict(list))
     for r in rows:
-        if r['proizvod'] == 'GFSC' and r['pravilo'] == 'raw' and r['klasa_dana'] in ('bez_snega', 'delimicno', 'sneg'):
+        if r['proizvod'] == 'GFSC' and r['pravilo'] == 'raw' and r['klasa_dana'] in PRIHVACENE:
             mesecno[r['mesec'][5:]][r['sezona']].append(r['snow_pct_valid'])
     poredjenje = []
     for m in ['09', '10', '11', '12', '01', '02', '03', '04', '05', '06', '07', '08']:
@@ -164,7 +194,7 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
         fig, ax = plt.subplots(figsize=(11, 4.6), layout='constrained')
         po_danu = defaultdict(list)
         for r in rows:
-            if r['proizvod'] == 'GFSC' and r['pravilo'] == 'raw' and r['klasa_dana'] in ('bez_snega', 'delimicno', 'sneg') and r['sezona'] != tek:
+            if r['proizvod'] == 'GFSC' and r['pravilo'] == 'raw' and r['klasa_dana'] in PRIHVACENE and r['sezona'] != tek:
                 d = date.fromisoformat(r['datum'])
                 po_danu[(d - pocetak_sezone(d)).days].append(r['snow_ha'])
         if po_danu:
@@ -175,10 +205,10 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
             ax.fill_between(xs, lo, hi, color='#9ecae1', alpha=.5, label=f'претходне сезоне, 10–90 % ({len(sezone) - (tek in sezone)})')
             ax.plot(xs, med, color='#3182bd', lw=1, label='претходне сезоне, медијана')
         cur = [(date.fromisoformat(r['datum']), r) for r in rows if r['sezona'] == tek and r['proizvod'] == 'GFSC' and r['pravilo'] == 'raw']
-        cx = [(d - tek_od).days for d, r in cur if r['klasa_dana'] in ('bez_snega', 'delimicno', 'sneg')]
-        cy = [r['snow_ha'] for d, r in cur if r['klasa_dana'] in ('bez_snega', 'delimicno', 'sneg')]
+        cx = [(d - tek_od).days for d, r in cur if r['klasa_dana'] in PRIHVACENE]
+        cy = [r['snow_ha'] for d, r in cur if r['klasa_dana'] in PRIHVACENE]
         ax.plot(cx, cy, 'o-', color='#d94801', ms=3, lw=1.2, label=f'текућа сезона {tek}')
-        ux = [(d - tek_od).days for d, r in cur if r['klasa_dana'] not in ('bez_snega', 'delimicno', 'sneg')]
+        ux = [(d - tek_od).days for d, r in cur if r['klasa_dana'] not in PRIHVACENE]
         ax.plot(ux, [0] * len(ux), '|', color='#777', ms=8, label='текућа: нема поузданог осматрања')
         meseci = ['сеп', 'окт', 'нов', 'дец', 'јан', 'феб', 'мар', 'апр', 'мај', 'јун', 'јул', 'авг']
         poz = [(date(2001 if i < 4 else 2002, (i + 8) % 12 + 1, 1) - date(2001, 9, 1)).days for i in range(12)]
@@ -191,7 +221,7 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
         plt.close(fig)
     pisi(agg / 'api-klimatologija.json', {
         'schema_version': SCHEMA, 'azurirano_utc': sada(), 'tekuca_sezona': tek, 'sezone': sezone,
-        'pragovi': {'prihvacen_dan_valid_pct': PRAG_POKRIVENOSTI, 'bez_snega_pct': PRAG_BEZ_SNEGA, 'sneg_pct': PRAG_SNEG},
+        'pragovi': {'prihvacen_dan_valid_pct': PRAG_POKRIVENOSTI, 'ispod_5_pct': PRAG_BEZ_SNEGA, 'sneg_pct': PRAG_SNEG},
         'sezonski_pregled': klima, 'mesecno_poredjenje_GFSC_raw': poredjenje,
         'datoteke': {'tabela': 'klimatologija-sezone.csv', 'grafikon': 'graf_poredjenje_sezona.png'},
         'napomena': 'Сателитске процене снежне фракције, не висина снега. Снежни дан = прихваћен дан са ≥50 % снежне фракције осматране површине.',
@@ -223,18 +253,122 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
         p = proizvod_opis(s)
         p.pop('karte')
         po_sez[sez(date.fromisoformat(d))][d][s['proizvod']].append(p)
+    sp_po_sez = {s['sezona']: sp_opis(s) for _, s in sp_stats}
     lista = []
-    for s_, dani in sorted(po_sez.items()):
+    for s_ in sorted(set(po_sez) | set(sp_po_sez)):
+        dani = po_sez.get(s_, {})
+        datumi = {}
+        for d, v in sorted(dani.items()):
+            datumi[d] = {}
+            for k, ps in sorted(v.items()):
+                # више осматрања истог дана: сва остају, по времену осматрања; први је подразумевани у атласу
+                ps.sort(key=lambda p: (p.get('oznaka') or '', p['naziv']))  # ознака почиње временом осматрања (T<ччммсс>)
+                datumi[d][k] = ps
         ime = 'atlas-' + s_.replace('/', '-') + '.json'
-        pisi(agg / ime, {'schema_version': SCHEMA, 'sezona': s_, 'datumi': {d: dict(v) for d, v in sorted(dani.items())}})
-        lista.append({'sezona': s_, 'datoteka': ime, 'broj_datuma': len(dani), 'od': min(dani), 'do': max(dani),
-                      'slojeva': sum(len(p['atlas']) for v in dani.values() for ps in v.values() for p in ps)})
+        pisi(agg / ime, {'schema_version': SCHEMA, 'sezona': s_, 'datumi': datumi, 'godisnji_SP': sp_po_sez.get(s_)})
+        lista.append({'sezona': s_, 'datoteka': ime, 'broj_datuma': len(dani), 'od': min(dani) if dani else None, 'do': max(dani) if dani else None,
+                      'datuma_sa_vise_osmatranja': sum(1 for v in datumi.values() for ps in v.values() if len(ps) > 1),
+                      'godisnji_SP': s_ in sp_po_sez,
+                      'slojeva': sum(len(p['atlas']) for v in dani.values() for ps in v.values() for p in ps)
+                      + len((sp_po_sez.get(s_) or {}).get('atlas') or {})})
     import atlas as at
+    import atlas_boje as ab
     pisi(agg / 'api-atlas.json', {'schema_version': SCHEMA, 'azurirano_utc': sada(), 'sezone': lista, 'legenda': at.LEGENDA,
-                                   'pravila': {'raw': 'пре QA филтра', 'qa1': 'строга контрола квалитета (QA 0–1; GFSC и старост ≤3 дана)'},
+                                   'legende_SP': {k: ab.legenda_sp(k) for k in at.SP_SLOJEVI},
+                                   'nazivi_slojeva': {'obrazac': 'sloj-<датум>-<врста>-<осматрање>-<верзија>-<ревизија>-<правило>.png',
+                                                      'osmatranje': 'T<ччммсс>-S2<A|B|C> за FSC, P7D за GFSC, P1Y за SP',
+                                                      'revizija': 'првих 8 хекс. знакова SHA-256 кључа ревизије производа у бази',
+                                                      'vise_osmatranja_istog_dana': 'сва осматрања се чувају, поређана по времену; ниједно не преписује друго'},
+                                   'pravila': {'raw': 'пре QA филтра', 'qa1': 'строга контрола квалитета (QA 0–1; GFSC и старост ≤3 дана)',
+                                               'scd': 'SP: трајање снежног покривача (дана)', 'sco': 'SP: почетак најдужег снежног периода',
+                                               'scm': 'SP: крај најдужег снежног периода', 'qa': 'SP: квалитет процене трајања (SCD-QA)'},
                                    'podloga': {'naziv': 'Esri World Imagery', 'url': 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
                                                'atribucija': 'Подлога: Esri, Maxar, Earthstar Geographics'},
                                    'napomena': 'Датум без уноса = нема производа. Слој без PNG датотеке још није постављен на сервер.'})
+
+    # --- 2б. годишњи SP 20 m: трајање, почетак и крај снежног периода, квалитет процене
+    sp_redovi = []
+    for _, st in sp_stats:
+        o = sp_opis(st)
+        for pr in ('raw', 'qa1'):
+            x = o['pravila'][pr]
+            if x is None:
+                continue
+            kv = st.get('kvalitet') or {}
+            sp_redovi.append({'sezona': st['sezona'], 'pravilo': pr, 'naziv': st['naziv'], 'oznaka': st.get('oznaka'),
+                              'valid_ha': x['valid_ha'], 'valid_pct': x['valid_pct'],
+                              'scd_sredina_dana': x['scd_dana']['sredina'], 'scd_sd_dana': x['scd_dana']['sd'],
+                              'scd_p10_dana': x['scd_dana']['p10'], 'scd_medijana_dana': x['scd_dana']['medijana'],
+                              'scd_p90_dana': x['scd_dana']['p90'], 'scd_max_dana': x['scd_dana']['max'],
+                              'scd_hektar_dana': x['scd_hektar_dana'], 'ha_scd_ge_60': x['ha_scd_ge_60'],
+                              'sco_medijana_datum': x['pocetak_SCO'].get('medijana_datum'), 'sco_p10_datum': x['pocetak_SCO'].get('p10_datum'),
+                              'sco_p90_datum': x['pocetak_SCO'].get('p90_datum'),
+                              'scm_medijana_datum': x['kraj_SCM'].get('medijana_datum'), 'scm_p10_datum': x['kraj_SCM'].get('p10_datum'),
+                              'scm_p90_datum': x['kraj_SCM'].get('p90_datum'),
+                              'sco_medijana_dan': x['pocetak_SCO'].get('medijana_dan'), 'scm_medijana_dan': x['kraj_SCM'].get('medijana_dan'),
+                              'qa_visok_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('0'), 'qa_srednji_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('1'),
+                              'qa_nizak_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('2'), 'qa_minimalan_pct': (kv.get('scd_qa_pct_povrsine') or {}).get('3'),
+                              'nobs_medijana': (kv.get('nobs') or {}).get('medijana')})
+    sp_polja = list(sp_redovi[0]) if sp_redovi else ['sezona', 'pravilo']
+    with open(agg / 'sp-sezone.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=sp_polja)
+        w.writeheader()
+        w.writerows(sp_redovi)
+    raw_sp = [r for r in sp_redovi if r['pravilo'] == 'raw']
+    sp_slike = []
+    if raw_sp:
+        plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 10})
+        x = list(range(len(raw_sp)))
+        oz = [r['sezona'].replace('/', '/\n') for r in raw_sp]
+        fig, ax = plt.subplots(figsize=(11, 4.6), layout='constrained')
+        ax.bar(x, [r['scd_sredina_dana'] for r in raw_sp], color='#4292c6', label='просек ПИО (дана)')
+        ax.errorbar(x, [r['scd_medijana_dana'] for r in raw_sp],
+                    yerr=[[r['scd_medijana_dana'] - r['scd_p10_dana'] for r in raw_sp], [r['scd_p90_dana'] - r['scd_medijana_dana'] for r in raw_sp]],
+                    fmt='o', color='#08306b', ms=4, capsize=3, label='медијана и распон P10–P90 пиксела')
+        ax2 = ax.twinx()
+        ax2.plot(x, [r['ha_scd_ge_60'] for r in raw_sp], 's--', color='#d94801', ms=4, lw=1, label='површина са ≥60 дана снега (ha)')
+        ax2.set_ylim(0, 1800)
+        ax2.set_ylabel('ha са SCD ≥ 60 дана', color='#d94801')
+        ax.set_xticks(x, oz)
+        ax.set(ylabel='Трајање снежног покривача (дана)', title='ПИО „Рајац“: годишње трајање снежног покривача, Copernicus SP 20 m')
+        h1, l1 = ax.get_legend_handles_labels()
+        h2, l2 = ax2.get_legend_handles_labels()
+        ax.legend(h1 + h2, l1 + l2, loc='upper right', fontsize=8)
+        fig.text(.5, .005, 'Сезона 1. септембар – 31. август. Сателитска процена, не висина снега.', ha='center', fontsize=8)
+        fig.savefig(agg / 'graf_sp_trajanje.png', dpi=120)
+        plt.close(fig)
+        fig, ax = plt.subplots(figsize=(11, 4.6), layout='constrained')
+        for i, r in enumerate(raw_sp):
+            if r['sco_medijana_dan'] is None or r['scm_medijana_dan'] is None:
+                ax.text(i, 20, 'нема периода\n≥60 дана', ha='center', fontsize=7, color='#555')
+                continue
+            ax.vlines(i, r['sco_medijana_dan'], r['scm_medijana_dan'], color='#4292c6', lw=6)
+            ax.plot(i, r['sco_medijana_dan'], 'o', color='#fd8d3c', ms=6)
+            ax.plot(i, r['scm_medijana_dan'], 'o', color='#54278f', ms=6)
+        meseci = ['сеп', 'окт', 'нов', 'дец', 'јан', 'феб', 'мар', 'апр', 'мај', 'јун']
+        poz = [(date(2001 if i < 4 else 2002, (i + 8) % 12 + 1, 1) - date(2001, 9, 1)).days for i in range(10)]
+        ax.set_yticks(poz, meseci)
+        ax.set_ylim(270, 30)
+        ax.set_xticks(x, oz)
+        ax.plot([], [], 'o', color='#fd8d3c', label='медијана почетка (SCO)')
+        ax.plot([], [], 'o', color='#54278f', label='медијана краја (SCM)')
+        ax.legend(loc='lower right', fontsize=8)
+        ax.set(title='ПИО „Рајац“: најдужи снежни период (само пиксели са SCD ≥ 60 дана)')
+        fig.text(.5, .005, 'Copernicus CLMS Snow Phenology S2, 20 m. SCO и SCM не постоје где снег траје краће од 60 дана.', ha='center', fontsize=8)
+        fig.savefig(agg / 'graf_sp_fenologija.png', dpi=120)
+        plt.close(fig)
+        sp_slike = ['graf_sp_trajanje.png', 'graf_sp_fenologija.png']
+    pisi(agg / 'api-sp.json', {
+        'schema_version': SCHEMA, 'azurirano_utc': sada(), 'proizvod': 'Copernicus CLMS Snow Phenology S2 (SP), 20 m, годишњи',
+        'broj_sezona': len(sp_stats), 'sezone': [sp_opis(st) for _, st in sp_stats],
+        'pravila': {'raw': 'сви пиксели са важећим SCD', 'qa1': 'само SCD-QA 0–1 (високи и средњи квалитет)'},
+        'slojevi': {'SCD': 'број дана са снегом у сезони', 'SCO': 'почетак најдужег снежног периода (дан сезоне, 0 = 1. септембар)',
+                    'SCM': 'крај најдужег снежног периода', 'SCD-QA': '0 висок, 1 средњи, 2 низак, 3 минималан квалитет',
+                    'NOBS': 'број употребљивих осматрања', 'SCO-QA/SCM-QA': 'удаљеност (дана) до најближег осматрања снега'},
+        'datoteke': {'tabela': 'sp-sezone.csv', 'grafikoni': sp_slike},
+        'napomena': ('SCO и SCM постоје само где је SCD ≥ 60 дана. Copernicus додељује SCD-QA 3 сваком пикселу са SCD < 60 дана, '
+                     'па правило qa1 систематски изоставља краће трајање. Сателитска процена, не висина снега.'),
+        'atribucija': ATRIBUCIJA})
 
     # --- 5. зимски туризам (без висине снега и стања стаза)
     g = najnovije_val.get('GFSC')
@@ -263,24 +397,25 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
     # --- 4. научна студија
     pisi(agg / 'api-studija.json', {'schema_version': SCHEMA, 'azurirano_utc': sada(), 'status': 'u_pripremi',
                                      'naslov': 'Снежни покривач ПИО „Рајац“ из Copernicus CLMS производа', 'autori': 'ПИО „Рајац“',
-                                     'link': None, 'skupovi_podataka': ['klimatologija-sezone.csv', 'dnevni_kalendar.csv', 'mesecni_pregled.csv', 'sezonski_pregled.csv'],
-                                     'slike': ['graf_poredjenje_sezona.png', 'graf_FSC.png', 'graf_GFSC.png'],
+                                     'link': None, 'skupovi_podataka': ['klimatologija-sezone.csv', 'sp-sezone.csv', 'dnevni_kalendar.csv', 'mesecni_pregled.csv', 'sezonski_pregled.csv'],
+                                     'slike': ['graf_poredjenje_sezona.png', 'graf_FSC.png', 'graf_GFSC.png', 'graf_sp_trajanje.png', 'graf_sp_fenologija.png'],
                                      'napomena': 'Научни рад и даљу разраду наставља ChatGPT; link се уписује после одобрења управљача.'})
     # --- 8. виртуелна лабораторија
     pisi(agg / 'api-laboratorija.json', {
         'schema_version': SCHEMA, 'azurirano_utc': sada(), 'baza': led.pregled(),
-        'metode': {'algoritam': 'analiza/analiza_proizvoda.py', 'algoritam_sha16': izvestaj.get('algoritam'),
-                   'mreza': 'изворна мрежа производа (FSC 20 m, GFSC 60 m), UTM 34N, стварна граница ПИО',
+        'metode': {'algoritam': 'analiza/analiza_proizvoda.py (FSC, GFSC), analiza/analiza_sp.py (годишњи SP)', 'algoritam_sha16': izvestaj.get('algoritam'),
+                   'mreza': 'изворна мрежа производа (FSC 20 m, GFSC 60 m, SP 20 m), UTM 34N, стварна граница ПИО (1.768,23 ha)',
                    'ekvivalentna_povrsina': 'Σ (површина пиксела у ПИО × снежна фракција / 100), ha'},
         'skupovi': [{'datoteka': n, 'opis': o} for n, o in (
-            ('api-aktuelno.json', 'најновији производи'), ('api-atlas.json', 'попис слојева атласа по сезонама'),
+            ('api-aktuelno.json', 'најновији производи'), ('api-atlas.json', 'попис слојева атласа по сезонама'), ('api-sp.json', 'годишње трајање, почетак и крај снежног покривача (SP 20 m)'),
+            ('sp-sezone.csv', 'годишњи SP по сезонама'),
             ('api-klimatologija.json', 'сезонска и месечна статистика'), ('dnevni_kalendar.csv', 'дневни календар текуће сезоне'),
             ('klimatologija-sezone.csv', 'преглед свих сезона'), ('api-dijagnostika.json', 'стање рада система'))],
-        'izvrsenje': {k: izvestaj.get(k) for k in ('mode', 'run_id', 'status', 'sezona')}, 'atribucija': ATRIBUCIJA})
+        'izvrsenje': {k: izvestaj.get(k) for k in ('mode', 'run_id', 'status', 'sezona')}, 'promene_seme': PROMENE_SEME, 'atribucija': ATRIBUCIJA})
     # --- 9. дијагностика
     if dijagnostika_fn:
         pisi(agg / 'api-dijagnostika.json', dijagnostika_fn())
-    return {'status': jstatus, 'sezone': sezone, 'atlas_sezona': len(lista)}
+    return {'status': jstatus, 'sezone': sezone, 'atlas_sezona': len(lista), 'sp_sezona': len(sp_stats)}
 
 
 def legacy(p):
