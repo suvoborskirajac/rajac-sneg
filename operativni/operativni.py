@@ -475,6 +475,10 @@ def main(argv=None):
     except Exception as e:
         # Јавни логови не смеју да садрже потписане захтеве ни приступне податке.
         print('GRESKA:', type(e).__name__, flush=True)
+        # само датотека, ред и функција (без вредности и порука), да би грешка могла да се нађе
+        import traceback
+        for fr in traceback.extract_tb(e.__traceback__)[-6:]:
+            print('  u', Path(fr.filename).name, fr.lineno, fr.name, flush=True)
         if isinstance(e, RuntimeError):
             print(str(e), flush=True)
         if hasattr(e, 'response') and isinstance(getattr(e, 'response'), dict):
