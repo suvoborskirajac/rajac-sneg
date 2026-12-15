@@ -14,17 +14,18 @@ NIVOI = ('ok', 'upozorenje', 'kriticno')
 def proveri_statistiku(s):
     """Унутрашња доследност једног резултата; враћа листу грешака."""
     e = []
+    tol = 0.01  # ha; површина ћелија на ивици границе рачуна се у покретном зарезу
     area = s.get('area_ha') or 0
     if not 1700 < area < 1850:
         e.append('povrsina_PIO')
     for x in s.get('statistika', []):
         v, sh, sp = x.get('valid_ha'), x.get('snow_ha'), x.get('snow_pct_valid')
-        if v is None or v < -1e-6 or v > area + 1e-6:
+        if v is None or v < -tol or v > area + tol:
             e.append(f"{x['pravilo']}:valid_ha")
         if v and v > 0:
-            if sh is None or sh < -1e-6 or sh > v + 1e-6:
+            if sh is None or sh < -tol or sh > v + tol:
                 e.append(f"{x['pravilo']}:snow_ha")
-            if sp is None or not -1e-6 <= sp <= 100 + 1e-6:
+            if sp is None or not -1e-4 <= sp <= 100 + 1e-4:
                 e.append(f"{x['pravilo']}:snow_pct")
         elif sp is not None:
             e.append(f"{x['pravilo']}:snow_pct_bez_osmatranja")

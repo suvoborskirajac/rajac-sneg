@@ -357,6 +357,9 @@ def dodatni(td, dest, kat, s3, run):
                                            {'pravilo': 'qa1', 'valid_ha': 0.0, 'snow_ha': None, 'snow_pct_valid': 12.0}]}
     e = dijagnostika.proveri_statistiku(s)
     assert {'raw:snow_ha', 'raw:snow_pct', 'qa1:snow_pct_bez_osmatranja'} <= set(e), e
+    # стварни случај (GitHub 49628068557): осмотрена цела површина, разлика 1e-5 ha у покретном зарезу није грешка
+    s_ok = {'area_ha': 1780.123456, 'statistika': [{'pravilo': 'raw', 'valid_ha': 1780.123456 + 9e-6, 'snow_ha': 1780.123456 + 9e-6, 'snow_pct_valid': 100.0000001}]}
+    assert dijagnostika.proveri_statistiku(s_ok) == [], dijagnostika.proveri_statistiku(s_ok)
     d = j('api-dijagnostika.json')
     assert d['nivo'] in ('ok', 'upozorenje'), d
     print('PASS 17 dijagnostika: greske u statistici, stanje sistema')
