@@ -1,0 +1,35 @@
+name: Preuzmi javnu stranicu Snezne laboratorije (samo citanje)
+
+# Preuzima javno objavljene fajlove stranice sa piorajac.rs radi pregleda i dorade.
+# Ne pise nista na server. Artefakt traje 2 dana.
+
+on:
+  push:
+    branches: [laboratorija-proba]
+    paths: ['proba/stranica.json']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  preuzmi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preuzimanje
+        run: |
+          set -euo pipefail
+          BAZA="https://piorajac.rs/istrazivacke-laboratorije/snezna-laboratorija/"
+          mkdir -p stranica
+          jq -r '.fajlovi[]' proba/stranica.json | while read -r f; do
+            mkdir -p "stranica/$(dirname "$f")"
+            kod=$(curl -sS -L --proto '=https' -o "stranica/$f" -w '%{http_code}' "$BAZA$f" || echo 000)
+            echo "$kod $f $(stat -c %s "stranica/$f" 2>/dev/null || echo 0)"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stranica
+          path: stranica
+          retention-days: 2
