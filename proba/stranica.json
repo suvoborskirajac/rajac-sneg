@@ -1,0 +1,31 @@
+{
+ "fajlovi": [
+  "index.html",
+  "app.js",
+  "stil.css",
+  "atlas.html",
+  "stanje.json",
+  "sneg-3d.html",
+  "sneg-3d-v24-1.html",
+  "operativni.html",
+  "statistika.html",
+  "index-v5.html",
+  "laboratorija-v20.html",
+  "operativni-centar-v21.html",
+  "kalibracija-v22.html",
+  "prostorna-arhiva-v13.json",
+  "provera-kamerama-podaci.json",
+  "provera-kamerama-v12.html",
+  "prostorna-dinamika-v13.html",
+  "reljef-meta.json",
+  "dnevni-atlas/atlas.html",
+  "dnevni-atlas/atlas.js",
+  "dnevni-atlas/stil.css",
+  "studija/vest.html",
+  "sneg-meteo-v11.html",
+  "zadrzavanje-v19.json",
+  "kalibracija-v22.json"
+ ],
+ "datum": "2026-12-16",
+ "napomena": "pregled javne stranice pre dorade"
+}
