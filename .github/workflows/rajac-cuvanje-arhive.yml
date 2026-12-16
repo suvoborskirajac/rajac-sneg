@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       prenos_na_server:
-        description: 'Posle provere trajno preneti pakete na server (FTPS iz GitHub Secrets, fascikla istorijska-arhiva)'
+        description: 'Posle provere trajno preneti pakete na server (https prijem ili FTPS iz GitHub Secrets, fascikla istorijska-arhiva)'
         type: boolean
         default: false
   push:
@@ -76,6 +76,7 @@ jobs:
         env:
           IME: ${{ matrix.paket.ime }}
           RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
           RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
           RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
           RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
@@ -101,6 +102,7 @@ jobs:
       - name: Da li je cela istorijska arhiva na serveru ispravna
         env:
           RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
           RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
           RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
           RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}

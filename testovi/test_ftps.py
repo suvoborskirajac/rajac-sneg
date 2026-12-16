@@ -103,6 +103,7 @@ def main():
             # цео ток преко FTPS-а
             import test_operativni as t
             import operativni as op
+            os.environ.pop('RAJAC_PRIJEM_KLJUC', None)
             os.environ.update({'RAJAC_FTPS_HOST': 'localhost', 'RAJAC_FTPS_USER': 'laboratorija', 'RAJAC_FTPS_PASSWORD': 'test-lozinka',
                                'RAJAC_FTPS_PORT': str(port), 'RAJAC_FTPS_CAFILE': str(cert)})
             s3 = t.LazniS3(td / 's3'); (td / 's3').mkdir()

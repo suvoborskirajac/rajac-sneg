@@ -1,4 +1,4 @@
-"""Трајно одредиште снежне лабораторије: сервер ПИО (FTPS) или локална фасцикла.
+"""Трајно одредиште снежне лабораторије: сервер ПИО (https пријем или FTPS) или локална фасцикла.
 
 Правила која важе за оба одредишта:
 - изворни пакети се никад не преписују: исти назив са другачијим садржајем је грешка;
@@ -7,7 +7,7 @@
 - пренос иде преко <назив>.part, па тек после провере добија прави назив;
 - променљиве датотеке (база, јавни изводи) мењају се исто тако, уз проверу.
 """
-import ftplib, hashlib, io, os, re, shutil, ssl
+import ftplib, hashlib, hmac, io, json, os, re, secrets, shutil, ssl, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 IME = re.compile(r'[A-Za-z0-9_.-]+')
@@ -236,12 +236,124 @@ class FtpsOdrediste(Odrediste):
             self._cache[folder].discard(name)
 
 
+class HttpsOdrediste(Odrediste):
+    """Сервер ПИО преко https: пријемни програм server/prijem/index.php на piorajac.rs.
+
+    Сваки захтев је потписан (HMAC-SHA256) кључем из GitHub Secrets (RAJAC_PRIJEM_KLJUC);
+    кључ се никад не шаље. Сервер уписује само у приватну фасциклу изван public_html,
+    а изворне пакете не дозвољава ни да се обришу ни да се препишу.
+    """
+
+    DEO = 4 * 1024 * 1024
+
+    def __init__(self, url, kljuc, cafile=None, dozvoli_http_lokalno=False):
+        u = urllib.parse.urlsplit(url)
+        require(u.scheme == 'https' or (dozvoli_http_lokalno and u.scheme == 'http' and u.hostname == '127.0.0.1'),
+                'Prijem mora biti preko https')
+        require(len(kljuc) >= 24, 'Kljuc za prijem je prekratak')
+        self.url = url
+        self._k = kljuc.encode()
+        self.ctx = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+        self._cache = {}
+
+    def _zahtev(self, op, f='', n='', n2='', od='', telo=b'', sirovo=False, pokusaja=4):
+        za_upit = {'op': op, 'f': f, 'n': n, 'n2': n2, 'od': str(od)}
+        for i in range(pokusaja):
+            vreme, nonce = str(int(time.time())), secrets.token_hex(16)
+            poruka = '\n'.join(['RAJAC-PRIJEM-1', op, f, n, n2, str(od), vreme, nonce, hashlib.sha256(telo).hexdigest()])
+            potpis = hmac.new(self._k, poruka.encode(), 'sha256').hexdigest()
+            req = urllib.request.Request(self.url + '?' + urllib.parse.urlencode(za_upit), data=telo, method='POST', headers={
+                'Content-Type': 'application/octet-stream', 'User-Agent': 'rajac-sneg-prijem/1',
+                'X-Rajac-Vreme': vreme, 'X-Rajac-Nonce': nonce, 'X-Rajac-Potpis': potpis})
+            try:
+                with urllib.request.urlopen(req, context=self.ctx, timeout=600) as r:
+                    b = r.read()
+                if sirovo:
+                    return b
+                d = json.loads(b)
+                require(d.get('ok') is True, 'Prijem: neocekivan odgovor')
+                return d
+            except urllib.error.HTTPError as e:
+                try:
+                    poruka_srv = json.loads(e.read()).get('greska', '')
+                except Exception:
+                    poruka_srv = ''
+                if e.code >= 500 and i + 1 < pokusaja:
+                    time.sleep(5 * (i + 1))
+                    continue
+                raise RuntimeError(f'Prijem odbio {op} {f}/{n}: HTTP {e.code} {poruka_srv}'.strip()) from None
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if i + 1 < pokusaja:
+                    time.sleep(5 * (i + 1))
+                    continue
+                raise RuntimeError(f'Prijem nedostupan ({op}): {type(e).__name__}') from None
+
+    def __enter__(self):
+        d = self._zahtev('stanje')
+        require(all(d['fascikle'].values()), 'Prijem: fascikle na serveru nisu upisive')
+        self.deo = min(self.DEO, int(d.get('deo_max') or self.DEO))
+        return self
+
+    def names(self, folder):
+        if folder not in self._cache:
+            require(folder in FASCIKLE, 'Nepoznata fascikla')
+            self._cache[folder] = set(self._zahtev('imena', folder)['imena'])
+        return set(self._cache[folder])
+
+    def read_bytes(self, folder, name):
+        return self._zahtev('citaj', folder, name, sirovo=True)
+
+    def write_stream(self, folder, name, fileobj):
+        require(name.endswith('.part'), 'Upis samo u .part')
+        poc = fileobj.tell() if hasattr(fileobj, 'tell') else 0
+        for pokusaj in range(3):
+            try:
+                if pokusaj:
+                    fileobj.seek(poc)
+                od = 0
+                while True:
+                    deo = fileobj.read(self.deo)
+                    if od and not deo:
+                        break
+                    r = self._zahtev('dodaj', folder, name, od=od, telo=deo or b'', pokusaja=1)
+                    od += len(deo or b'')
+                    require(r['bajtova'] == od, 'Prijem: velicina dela se ne poklapa')
+                    if not deo:
+                        break
+                break
+            except RuntimeError:
+                if pokusaj == 2:
+                    raise
+                time.sleep(10)
+        if folder in self._cache:
+            self._cache[folder].add(name)
+
+    def hash(self, folder, name):
+        return self._zahtev('hes', folder, name)['sha256']
+
+    def rename(self, folder, old, new):
+        self._zahtev('preimenuj', folder, old, new)
+        if folder in self._cache:
+            self._cache[folder].discard(old)
+            self._cache[folder].add(new)
+
+    def delete(self, folder, name):
+        self._zahtev('obrisi', folder, name)
+        if folder in self._cache:
+            self._cache[folder].discard(name)
+
+
 def iz_okruzenja(lokalno=None):
-    """Бира одредиште: локална фасцикла ако је задата, иначе FTPS из GitHub Secrets."""
+    """Бира одредиште: локална фасцикла ако је задата, иначе https пријем, иначе FTPS из GitHub Secrets."""
     if lokalno:
         return LokalnoOdrediste(lokalno)
+    kljuc = os.environ.get('RAJAC_PRIJEM_KLJUC', '').strip()
+    if kljuc:
+        return HttpsOdrediste(os.environ.get('RAJAC_PRIJEM_URL', '').strip() or 'https://piorajac.rs/sneg-prijem/',
+                              kljuc, cafile=os.environ.get('RAJAC_PRIJEM_CAFILE', '').strip() or None,
+                              dozvoli_http_lokalno=os.environ.get('RAJAC_PRIJEM_TEST') == '1')
     vals = {k: os.environ.get(k, '').strip() for k in ('RAJAC_FTPS_HOST', 'RAJAC_FTPS_USER', 'RAJAC_FTPS_PASSWORD')}
-    require(all(vals.values()), 'Server nije podesen: nedostaju RAJAC_FTPS_HOST, RAJAC_FTPS_USER ili RAJAC_FTPS_PASSWORD u GitHub Secrets')
+    require(all(vals.values()), 'Server nije podesen: nedostaje RAJAC_PRIJEM_KLJUC (ili RAJAC_FTPS_HOST, RAJAC_FTPS_USER, RAJAC_FTPS_PASSWORD) u GitHub Secrets')
     return FtpsOdrediste(vals['RAJAC_FTPS_HOST'], vals['RAJAC_FTPS_USER'], vals['RAJAC_FTPS_PASSWORD'],
                          port=os.environ.get('RAJAC_FTPS_PORT', '').strip() or 21,
                          root=os.environ.get('RAJAC_FTPS_ROOT', '').strip() or '/',

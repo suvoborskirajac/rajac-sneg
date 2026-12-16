@@ -19,7 +19,7 @@ on:
         type: choice
         options: [katalog, daily, backfill, provera]
       odrediste:
-        description: 'server = piorajac.rs (FTPS); artefakt = privremeno, 90 dana, dok server nije spreman'
+        description: 'server = piorajac.rs (https prijem); artefakt = privremeno, 90 dana, dok server nije spreman'
         required: true
         default: artefakt
         type: choice
@@ -99,13 +99,15 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements-operativni.txt
           python -m pip install -r requirements-testovi.txt
           python -m zipfile -e rajac-ulazi.zip ulazi
-      - name: Provera bez mreze (lazni Copernicus i FTPS)
+      - name: Provera bez mreze (lazni Copernicus, FTPS i https prijem)
         run: |
           python operativni/proveri_granicu.py --input ulazi --izlaz granica-provera.json > /dev/null && echo "PASS granica: 1.768,23 ha potvrdjeno prema GIS granici"
           python testovi/test_operativni.py > test-operativni.log 2>&1 || { tail -40 test-operativni.log; exit 1; }
           grep -E '^PASS|^SVI' test-operativni.log
           python testovi/test_ftps.py > test-ftps.log 2>&1 || { tail -40 test-ftps.log; exit 1; }
           grep -E '^PASS|^FTPS' test-ftps.log
+          python testovi/test_prijem.py > test-prijem.log 2>&1 || { tail -40 test-prijem.log; exit 1; }
+          grep -E '^PASS|^PRIJEM' test-prijem.log
       - name: Provera veb stranica (PHP bela lista, atlas u jsdom-u)
         run: |
           npm install --prefix "$RUNNER_TEMP/jsd" --no-audit --no-fund --silent jsdom@24 > /dev/null
@@ -135,6 +137,7 @@ jobs:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
           RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
           RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
           RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
           RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
