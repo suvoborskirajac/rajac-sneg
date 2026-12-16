@@ -26,6 +26,21 @@
   "zadrzavanje-v19.json",
   "kalibracija-v22.json"
  ],
- "datum": "2026-12-16",
- "napomena": "pregled javne stranice pre dorade"
+ "datum": "2026-12-16 2",
+ "napomena": "pregled javne stranice pre dorade",
+ "u_dnevnik": [
+  "index.html",
+  "app.js",
+  "stil.css",
+  "atlas.html",
+  "stanje.json",
+  "sneg-3d-v24-1.html",
+  "operativni.html",
+  "statistika.html",
+  "kalibracija-v22.html",
+  "dnevni-atlas/atlas.html",
+  "dnevni-atlas/atlas.js",
+  "sneg-3d.html",
+  "index-v5.html"
+ ]
 }
