@@ -418,7 +418,11 @@ def napravi(led, end, status, izvestaj, agg, td, dijagnostika_fn=None, konfig=No
     # --- 9. дијагностика
     if dijagnostika_fn:
         pisi(agg / 'api-dijagnostika.json', dijagnostika_fn())
-    return {'status': jstatus, 'sezone': sezone, 'atlas_sezona': len(lista), 'sp_sezona': len(sp_stats)}
+    # --- 10. подаци за страницу управљача (stanje.json, karte-v17.json, operativno-stanje-v243.json)
+    import stranica
+    str_rez = stranica.napravi(agg, jstatus, tek)
+    print('STRANICA', json.dumps(str_rez, ensure_ascii=False), flush=True)
+    return {'status': jstatus, 'sezone': sezone, 'atlas_sezona': len(lista), 'sp_sezona': len(sp_stats), 'stranica': str_rez}
 
 
 def legacy(p):

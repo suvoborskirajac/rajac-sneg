@@ -1,0 +1,12 @@
+# Snezna laboratorija: stranica cita podatke sa servera (stranica-podaci.php).
+Options -Indexes
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^stanje\.json$ stranica-podaci.php?f=stanje [L]
+RewriteRule ^operativno-stanje-v243\.json$ stranica-podaci.php?f=operativno [L]
+RewriteRule ^karte-v17\.json$ stranica-podaci.php?f=karte [L]
+RewriteRule ^karte-v17/([0-9a-f]{64}-(raw|qa1))\.png$ stranica-podaci.php?k=$1 [L]
+</IfModule>
+<Files "stranica-koren.php">
+Require all denied
+</Files>
