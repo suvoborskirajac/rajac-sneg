@@ -35,8 +35,23 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrica: ${{ steps.p.outputs.matrica }}
+      prenos: ${{ steps.z.outputs.prenos }}
     steps:
       - uses: actions/checkout@v4
+      - id: z
+        name: Zahtev (rucno pokretanje ili proba/cuvanje.json)
+        env:
+          DOGADJAJ: ${{ github.event_name }}
+          ULAZ_PRENOS: ${{ inputs.prenos_na_server }}
+        run: |
+          prenos=false
+          if [[ "$DOGADJAJ" == "push" ]]; then
+            prenos=$(python3 -c "import json;print('true' if json.load(open('proba/cuvanje.json')).get('prenos_na_server') is True else 'false')")
+          elif [[ "$ULAZ_PRENOS" == "true" ]]; then
+            prenos=true
+          fi
+          echo "prenos=$prenos" >> "$GITHUB_OUTPUT"
+          echo "Trajni prenos na server: $prenos"
       - id: p
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,7 +87,7 @@ jobs:
           python arhiva/cuvanje.py priprema "$IME" preuzeto.zip izlaz
           ls -l izlaz
       - name: Trajni prenos na server (samo na zahtev)
-        if: inputs.prenos_na_server == true
+        if: needs.popis.outputs.prenos == 'true'
         env:
           IME: ${{ matrix.paket.ime }}
           RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
@@ -92,8 +107,8 @@ jobs:
           if-no-files-found: error
 
   stanje-servera:
-    needs: osvezi
-    if: always() && inputs.prenos_na_server == true
+    needs: [popis, osvezi]
+    if: always() && needs.popis.outputs.prenos == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
