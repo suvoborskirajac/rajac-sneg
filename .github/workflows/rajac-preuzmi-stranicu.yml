@@ -28,16 +28,23 @@ jobs:
             kod=$(curl -sS -L --proto '=https' -o "stranica/$f" -w '%{http_code}' "$BAZA$f" || echo 000)
             echo "$kod $f $(stat -c %s "stranica/$f" 2>/dev/null || echo 0)"
           done
-      - name: Tekst za pregled u dnevniku (bez ugradjenih slika)
+      - name: Tekst za pregled u dnevniku (bez ugradjenih slika, osim u_dnevnik_ceo)
         run: |
           python3 - <<'PY'
           import re, json, io, tarfile, base64, gzip, os
-          lista = json.load(open('proba/stranica.json')).get('u_dnevnik', [])
+          zad = json.load(open('proba/stranica.json'))
+          cele = set(zad.get('u_dnevnik_ceo', []))
+          lista = list(zad.get('u_dnevnik', [])) + [f for f in cele if f not in zad.get('u_dnevnik', [])]
           buf = io.BytesIO()
           with tarfile.open(fileobj=buf, mode='w:gz') as t:
               for f in lista:
                   p = os.path.join('stranica', f)
                   if not os.path.exists(p):
+                      continue
+                  if f in cele:
+                      b = open(p, 'rb').read()
+                      ti = tarfile.TarInfo(f); ti.size = len(b)
+                      t.addfile(ti, io.BytesIO(b))
                       continue
                   s = open(p, encoding='utf-8', errors='replace').read()
                   s = re.sub(r'data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]{200,}', lambda m: 'data:IZOSTAVLJENO-%d' % len(m.group(0)), s)
