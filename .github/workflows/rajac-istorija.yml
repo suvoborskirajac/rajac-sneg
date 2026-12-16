@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       odrediste:
-        description: 'artefakt = privremeno odrediste; server = piorajac.rs (FTPS, tek posle provere servera)'
+        description: 'artefakt = privremeno odrediste; server = piorajac.rs (https prijem, tek posle provere servera)'
         type: choice
         options: [artefakt, server]
         default: artefakt
@@ -161,6 +161,7 @@ jobs:
         env:
           RAJAC_ISTORIJA_DIR: istorija
           RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
           RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
           RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
           RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}

@@ -1,0 +1,12 @@
+# Prijem snegovih podataka: dostupni su samo index.php i podesi.php
+Options -Indexes
+<IfModule mod_headers.c>
+Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+<FilesMatch ".*">
+Require all denied
+</FilesMatch>
+<FilesMatch "^(index\.php|podesi\.php)?$">
+Require all granted
+</FilesMatch>
+DirectoryIndex index.php
