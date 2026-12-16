@@ -1,0 +1,19 @@
+name: RAJAC - Provera FTPS sertifikata (samo citanje, bez prijave)
+
+on:
+  push:
+    branches: [laboratorija-proba]
+    paths: ['proba/ftps-sertifikat.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sertifikat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: TLS sertifikat na portu 21 (bez lozinke i tajni)
+        run: python operativni/ftps_sertifikat.py ftp.piorajac.rs piorajac.rs
