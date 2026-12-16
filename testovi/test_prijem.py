@@ -24,7 +24,7 @@ def slobodan_port():
 def pripremi(td, ime, koren):
     d = td / 'www' / ime
     d.mkdir(parents=True)
-    for x in ('index.php', 'podesi.php'):
+    for x in ('index.php', 'prijem-osnova.php', 'podesi.php'):
         shutil.copy(ROOT / 'server/prijem' / x, d / x)
     (d / 'podesavanje.php').write_text("<?php\n$KOREN = " + json.dumps(str(koren)) + ";\n")
     koren.mkdir(parents=True, exist_ok=True)
