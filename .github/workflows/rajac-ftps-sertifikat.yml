@@ -15,5 +15,14 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Dostupnost portova (samo otvaranje veze)
+        run: |
+          for h in ftp.piorajac.rs piorajac.rs; do
+            echo "IP $h $(getent hosts $h | awk '{print $1}')"
+            for p in 21 22 443 990 2083; do
+              if timeout 12 bash -c "exec 3<>/dev/tcp/$h/$p" 2>/dev/null; then echo "PORT $h:$p otvoren"; else echo "PORT $h:$p ZATVOREN ili filtriran"; fi
+            done
+          done
+          echo "IZLAZNA IP runnera: $(curl -s https://api.ipify.org || echo nepoznata)"
       - name: TLS sertifikat na portu 21 (bez lozinke i tajni)
         run: python operativni/ftps_sertifikat.py ftp.piorajac.rs piorajac.rs
