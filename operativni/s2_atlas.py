@@ -72,27 +72,28 @@ def proizvod_za_dan(d, granica_ll, get=preuzmi):
             f"ContentDate/Start ge {d}T00:00:00.000Z and ContentDate/Start lt {d2}T00:00:00.000Z")
     k, b = get(ODATA + '?' + urllib.parse.urlencode({'$filter': filt, '$top': '50'}))
     require(k == 200, f'Copernicus katalog nije dostupan (HTTP {k})')
-    kandidati = []
+    from shapely.ops import unary_union
+    snimanja = {}
     for p in json.loads(b).get('value', []):
         ime = re.sub(r'\.SAFE$', '', str(p.get('Name', '')))
         if not ID_RE.match(ime) or ime[11:19] != d.replace('-', ''):
             continue
         try:
-            pokriva = shape(p['GeoFootprint']).intersection(granica_ll).area / granica_ll.area
+            fp = shape(p['GeoFootprint'])
         except Exception:
-            pokriva = 0.0
+            continue
         bl = re.search(r'_N(\d{4})_', ime)
-        kandidati.append((round(pokriva, 4), int(bl.group(1)) if bl else 0, ime, p['ContentDate']['Start']))
-    if not kandidati:
-        return None
-    kandidati.sort(reverse=True)
-    pokr, _, ime, start = kandidati[0]
-    if pokr < 0.999:
-        return None  # ниједна плоча не покрива целу ПИО: не можемо поуздано именовати извор мозаика
-    snimanja = {c[2][:26] for c in kandidati if c[0] >= 0.999}
-    if len(snimanja) > 1:
-        return None  # два снимања истог дана покривају ПИО: сервис бира мање облачно, не знамо које
-    return {'id': ime, 'start_utc': start}
+        pokriva = fp.intersection(granica_ll).area / granica_ll.area
+        snimanja.setdefault(ime[:26], []).append((round(pokriva, 4), int(bl.group(1)) if bl else 0, ime, p['ContentDate']['Start'], fp))
+    # снимање (датејк) које само покрива целу ПИО; сервис спаја плоче истог снимања
+    pune = {k: v for k, v in snimanja.items()
+            if unary_union([c[4] for c in v]).intersection(granica_ll).area / granica_ll.area >= 0.999}
+    if len(pune) != 1:
+        return {'greska': f'snimanja koja pokrivaju PIO: {len(pune)} (od {len(snimanja)})'}
+    v = sorted(pune.popitem()[1], key=lambda c: c[:3], reverse=True)
+    _, _, ime, start, _ = v[0]
+    plocice = sorted({c[2] for c in v if c[0] > 0})
+    return {'id': ime, 'start_utc': start, 'plocice': plocice}
 
 
 def granica():
@@ -188,8 +189,8 @@ def run(dest, najvise=10, od=None, get=preuzmi, rad=None):
         for d in dani[:najvise]:
             dt = d['datum']
             pr = proizvod_za_dan(dt, g, get)
-            if pr is None:
-                izv['preskoceno'].append({'datum': dt, 'razlog': 'naziv proizvoda nije jednoznacan u Copernicus katalogu'})
+            if 'greska' in pr:
+                izv['preskoceno'].append({'datum': dt, 'razlog': 'proizvod nije jednoznacan u Copernicus katalogu: ' + pr['greska']})
                 continue
             k, png = get(f'{API}?slika={dt}&vrsta=bela', timeout=180)
             if k != 200 or png[:4] != b'\x89PNG':
@@ -205,7 +206,7 @@ def run(dest, najvise=10, od=None, get=preuzmi, rad=None):
             dest.upload('javno', rad / ime_png)
             e = {'id': pr['id'], 'date': dt, 'type': 'S2-L2A', 'resolution': 10, 'source': 'meteo-sentinel2-l2a',
                  'boundary_sha256': GRANICA_SHA, 'revision_sha256': rev, 'source_raster_sha256': sha(png),
-                 'method': METOD, 'observation': {'start_utc': pr['start_utc']},
+                 'method': METOD, 'observation': {'start_utc': pr['start_utc'], 'plocice': pr['plocice']},
                  'layers': {'raw': {'png': 'stranica-podaci.php?s2=' + rev, 'sha256': rev,
                                     'bounds': [[ATLAS_BBOX[1], ATLAS_BBOX[0]], [ATLAS_BBOX[3], ATLAS_BBOX[2]]]}},
                  'stats': {'raw': statistika(d, povrsina)},
