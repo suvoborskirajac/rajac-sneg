@@ -70,30 +70,37 @@ def proizvod_za_dan(d, granica_ll, get=preuzmi):
     filt = (f"Collection/Name eq 'SENTINEL-2' and contains(Name,'MSIL2A') and "
             f"OData.CSC.Intersects(area=geography'SRID=4326;{poli}') and "
             f"ContentDate/Start ge {d}T00:00:00.000Z and ContentDate/Start lt {d2}T00:00:00.000Z")
-    k, b = get(ODATA + '?' + urllib.parse.urlencode({'$filter': filt, '$top': '50'}))
+    k, b = get(ODATA + '?' + urllib.parse.urlencode({'$filter': filt, '$top': '50', '$expand': 'Attributes'}))
     require(k == 200, f'Copernicus katalog nije dostupan (HTTP {k})')
-    from shapely.ops import unary_union
-    snimanja = {}
+    plocice = []
     for p in json.loads(b).get('value', []):
         ime = re.sub(r'\.SAFE$', '', str(p.get('Name', '')))
         if not ID_RE.match(ime) or ime[11:19] != d.replace('-', ''):
             continue
         try:
-            fp = shape(p['GeoFootprint'])
+            fp = shape(p['GeoFootprint']).intersection(granica_ll)
         except Exception:
             continue
+        if fp.is_empty:
+            continue
+        cc = next((a.get('Value') for a in p.get('Attributes', []) if a.get('Name') == 'cloudCover'), None)
         bl = re.search(r'_N(\d{4})_', ime)
-        pokriva = fp.intersection(granica_ll).area / granica_ll.area
-        snimanja.setdefault(ime[:26], []).append((round(pokriva, 4), int(bl.group(1)) if bl else 0, ime, p['ContentDate']['Start'], fp))
-    # снимање (датејк) које само покрива целу ПИО; сервис спаја плоче истог снимања
-    pune = {k: v for k, v in snimanja.items()
-            if unary_union([c[4] for c in v]).intersection(granica_ll).area / granica_ll.area >= 0.999}
-    if len(pune) != 1:
-        return {'greska': f'snimanja koja pokrivaju PIO: {len(pune)} (od {len(snimanja)})'}
-    v = sorted(pune.popitem()[1], key=lambda c: c[:3], reverse=True)
-    _, _, ime, start, _ = v[0]
-    plocice = sorted({c[2] for c in v if c[0] > 0})
-    return {'id': ime, 'start_utc': start, 'plocice': plocice}
+        plocice.append((cc if isinstance(cc, (int, float)) else 101.0, -(int(bl.group(1)) if bl else 0), ime, p['ContentDate']['Start'], fp))
+    # Сервис слаже плоче по најмањој облачности (leastCC): пиксел ПИО узима из прве плоче која га покрива.
+    plocice.sort(key=lambda c: c[:3])
+    pokriveno, doprinos = None, []
+    for c in plocice:
+        novo = c[4] if pokriveno is None else c[4].difference(pokriveno)
+        if novo.area / granica_ll.area > 1e-4:
+            doprinos.append(c)
+            pokriveno = c[4] if pokriveno is None else pokriveno.union(c[4])
+        if pokriveno is not None and pokriveno.area / granica_ll.area >= 0.999:
+            break
+    if pokriveno is None or pokriveno.area / granica_ll.area < 0.999:
+        return {'greska': 'nijedna plocica ne pokriva celu PIO'}
+    if len({c[2][:26] for c in doprinos}) != 1:
+        return {'greska': 'PIO je sastavljena iz vise snimanja istog dana: ' + ', '.join(c[2][:26] for c in doprinos)}
+    return {'id': doprinos[0][2], 'start_utc': doprinos[0][3], 'plocice': [c[2] for c in doprinos]}
 
 
 def granica():
