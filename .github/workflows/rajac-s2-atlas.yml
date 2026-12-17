@@ -1,0 +1,89 @@
+name: RAJAC - S2 slojevi 3D atlasa (GeoTIFF maska i katalog)
+# Не преузима нове сателитске снимке: чита постојећи метео снежни сервис на piorajac.rs
+# (?niz=1 и ?slika=...&vrsta=bela) и јавни Copernicus каталог (само називи производа).
+# Пише преко постојећег https пријема у ~/snezna-laboratorija (javno/s2-*, atlas/s2-maska-*).
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  push:
+    branches: [laboratorija-proba]
+    paths: ['proba/s2-atlas.json']
+  workflow_dispatch:
+    inputs:
+      odrediste:
+        description: 'server = piorajac.rs (https prijem); artefakt = proba bez upisa na server'
+        required: true
+        default: artefakt
+        type: choice
+        options: [artefakt, server]
+      najvise:
+        description: 'Najvise novih dana u jednom pokretanju'
+        required: false
+        default: '10'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: rajac-s2-atlas
+  cancel-in-progress: false
+jobs:
+  s2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Parametri
+        env:
+          IN_ODREDISTE: ${{ inputs.odrediste }}
+          IN_NAJVISE: ${{ inputs.najvise }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          ev = os.environ.get('GITHUB_EVENT_NAME')
+          if ev == 'push':
+              z = json.loads(Path('proba/s2-atlas.json').read_text())
+          elif ev == 'schedule':
+              z = {'odrediste': 'server', 'najvise': '10'}
+          else:
+              z = {'odrediste': os.environ['IN_ODREDISTE'], 'najvise': os.environ.get('IN_NAJVISE') or '10'}
+          assert z['odrediste'] in ('artefakt', 'server'), 'odrediste'
+          assert re.fullmatch(r'\d{1,3}', str(z.get('najvise', '10'))), 'najvise'
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f"ODREDISTE={z['odrediste']}\nNAJVISE={z.get('najvise', '10')}\n")
+          print('PARAMETRI:', z)
+          PY
+      - name: Instalacija
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-operativni.txt
+      - name: Provera bez mreze (lazni servis i katalog)
+        run: python testovi/test_s2_atlas.py
+      - name: S2 slojevi
+        env:
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
+        run: |
+          args=(--najvise "$NAJVISE")
+          if [[ "$ODREDISTE" == "artefakt" ]]; then
+            for f in javno atlas dnevni-proizvodi rezultati-ulaz baza backup logovi istorijska-arhiva; do mkdir -p "odrediste/$f"; done
+            args+=(--lokalno odrediste)
+          fi
+          python -u operativni/s2_atlas.py "${args[@]}"
+      - name: Pregled
+        if: always()
+        run: |
+          { echo "## S2 slojevi 3D atlasa: $ODREDISTE"; echo '```json'; cat s2-atlas-izvestaj.json 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Proba (artefakt)
+        if: always() && env.ODREDISTE == 'artefakt'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAJAC-S2-ATLAS-PROBA-${{ github.run_id }}
+          path: odrediste/
+          retention-days: 7
+          if-no-files-found: ignore

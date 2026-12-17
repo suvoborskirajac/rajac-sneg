@@ -34,6 +34,19 @@ if (isset($imena[$f])) {
     }
     kraj(404, 'nema podataka');
 }
+// Sentinel-2 L2A слојеви 3Д атласа (s2_atlas.py): каталог и PNG по SHA-256 садржаја.
+if ($f === 's2') {
+    $p = $j . 's2-katalog.json';
+    if (proveren($p) !== null) { posalji((string)file_get_contents($p), 'application/json; charset=utf-8', 'no-cache'); }
+    kraj(404, 'nema S2 kataloga');
+}
+$s2 = (string)($_GET['s2'] ?? '');
+if ($s2 !== '') {
+    if (!preg_match('/\A[0-9a-f]{64}\z/', $s2)) { kraj(404, 'nepoznato'); }
+    $p = $j . 's2-' . $s2 . '.png';
+    if (proveren($p) === $s2) { posalji((string)file_get_contents($p), 'image/png', 'public, max-age=86400'); }
+    kraj(404, 'nema S2 sloja');
+}
 if (!preg_match('/\A([0-9a-f]{64})-(raw|qa1)\z/', $k, $m)) { kraj(404, 'nepoznato'); }
 $p = $j . 'stranica-karte.json';
 if (proveren($p) === null) { kraj(404, 'nema kataloga'); }

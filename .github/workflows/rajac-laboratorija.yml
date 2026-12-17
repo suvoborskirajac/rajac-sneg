@@ -1,11 +1,9 @@
 name: RAJAC - Snezna laboratorija (operativni tok)
 on:
-  # Dnevni raspored se ukljucuje tek po odobrenju upravljaca (ukloniti # ispred dva reda).
-  # Dok server nije dostupan, raspored radi u privremenom rezimu: dopunjava bazu u GitHub paketu
-  # RAJAC-LAB-PROBNO-ODREDISTE (90 dana, besplatno za javni repozitorijum). Kada server proradi,
-  # u Settings > Secrets and variables > Actions > Variables postaviti RAJAC_RASPORED_ODREDISTE = server.
-  # schedule:
-  #   - cron: '23 7 * * *'
+  # Dnevni raspored ukljucen 17.12.2026. posle uspesne probe sa upisom na server (odobrenje upravljaca).
+  # Raspored upisuje na server; varijabla RAJAC_RASPORED_ODREDISTE = artefakt ga privremeno vraca u GitHub paket.
+  schedule:
+    - cron: '23 7 * * *'
   # Probna izvrsenja: izmena proba/zadatak.json na grani laboratorija-proba (parametri se proveravaju).
   push:
     branches: [laboratorija-proba]
@@ -79,7 +77,7 @@ jobs:
               z = json.loads(Path('proba/zadatak.json').read_text())
           elif os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
               # привремени режим је подразумеван док променљива не каже 'server'
-              z = {'mode': 'daily', 'odrediste': os.environ.get('RAJAC_RASPORED_ODREDISTE') or 'artefakt', 'from_date': '', 'to_date': '', 'limit': '400'}
+              z = {'mode': 'daily', 'odrediste': os.environ.get('RAJAC_RASPORED_ODREDISTE') or 'server', 'from_date': '', 'to_date': '', 'limit': '400'}
           else:
               z = {'mode': os.environ['IN_MODE'], 'odrediste': os.environ['IN_ODREDISTE'], 'from_date': os.environ.get('IN_FROM', ''),
                    'to_date': os.environ.get('IN_TO', ''), 'limit': os.environ.get('IN_LIMIT') or '400',
