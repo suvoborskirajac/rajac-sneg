@@ -61,7 +61,8 @@ jobs:
           print('PARAMETRI:', z)
           PY
       - name: Instalacija
-        run: python -m pip install --only-binary=:all: -r requirements-operativni.txt
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-operativni.txt
       - name: Provera bez mreze (lazni servis i katalog)
         run: python testovi/test_s2_atlas.py
       - name: S2 slojevi
