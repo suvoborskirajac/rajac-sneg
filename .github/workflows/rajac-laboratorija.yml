@@ -146,6 +146,18 @@ jobs:
           if [[ -n "$FROM_DATE" ]]; then args+=(--from-date "$FROM_DATE"); fi
           if [[ -n "$TO_DATE" ]]; then args+=(--to-date "$TO_DATE"); fi
           python -u operativni/operativni.py "${args[@]}"
+      - name: Dopuna baze za poredjenje snega
+        # Dodaje nove FSC snimke ove zime u bazu stranice promene-3d-v18 (javno/pb263-*). Greska ovde ne obara dnevni tok.
+        if: env.ODREDISTE == 'server' && (env.MODE == 'daily' || env.MODE == 'backfill')
+        continue-on-error: true
+        env:
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
+        run: python -u operativni/promene_baza.py
       - name: Pregled rezultata
         if: always()
         run: |
