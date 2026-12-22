@@ -36,7 +36,7 @@ for f in (f"contains(Name,'{prefix}')", f"startswith(Name,'{prefix}')"):
 
 import boto3
 s3 = boto3.client('s3', endpoint_url='https://eodata.dataspace.copernicus.eu',
-                  aws_access_key_id=os.environ['CDSE_ACCESS_KEY'], aws_secret_access_key=os.environ['CDSE_SECRET_KEY'],
+                  aws_access_key_id=os.environ['CDSE_ACCESS_KEY'].strip(), aws_secret_access_key=os.environ['CDSE_SECRET_KEY'].strip(),
                   region_name='default')
 
 def keys_under(prefix_key):
@@ -51,34 +51,28 @@ def keys_under(prefix_key):
             return out
         token = r['NextContinuationToken']
 
-candidates = []
-for p in found:
-    path = (p.get('S3Path') or '').removeprefix('s3://').lstrip('/').removeprefix('eodata/').rstrip('/')
-    if path:
-        candidates.append(path)
-# rezervni put: isti raspored kao u VITO adresi
-candidates.append('/'.join(urllib.parse.urlsplit(item['assets']['SOSD']['href']).path.lstrip('/').split('/')[:-1]))
-diag['tried_prefixes'] = candidates
+diag['tried'] = []
 out_dir.mkdir(parents=True, exist_ok=True)
-for base in candidates:
-    try:
-        keys = keys_under(base)
-    except Exception as e:
-        diag.setdefault('list_errors', []).append({'prefix': base, 'error': repr(e)})
-        continue
-    for kind, name in wanted.items():
-        if kind in diag['files']:
+for kind, name in wanted.items():
+    products = [p for p in found if (p.get('Name') or '').endswith(f'_SEASON1_{kind}')]
+    for p in products:
+        base = p['S3Path'].removeprefix('s3://').lstrip('/').removeprefix('eodata/').rstrip('/')
+        try:
+            keys = keys_under(base)
+        except Exception as e:
+            diag['tried'].append({'kind': kind, 'prefix': base, 'error': type(e).__name__})
             continue
-        hit = [k for k in keys if k.endswith('/' + name) or k == name]
-        if not hit:
-            hit = [k for k in keys if k.endswith(f'_{kind}.tif') and prefix in k]
-        if hit:
+        tifs = [k for k in keys if k.lower().endswith('.tif')]
+        diag['tried'].append({'kind': kind, 'prefix': base, 'keys': keys[:20]})
+        if tifs:
             target = out_dir / name
-            s3.download_file('eodata', hit[0], str(target))
+            s3.download_file('eodata', tifs[0], str(target))
             h = hashlib.sha256(target.read_bytes()).hexdigest()
-            diag['files'][kind] = {'key': hit[0], 'saved_as': name, 'bytes': target.stat().st_size, 'sha256': h}
-    if len(diag['files']) == 2:
-        break
+            diag['files'][kind] = {'key': tifs[0], 'product': p['Name'], 'saved_as': name,
+                                   'bytes': target.stat().st_size, 'sha256': h}
+            break
+for c in diag['catalogue']:
+    c['results'] = [r for r in c.get('results', []) if r['Name'].endswith(('_SEASON1_SOSD', '_SEASON1_QFLAG'))]
 report.write_text(json.dumps(diag, ensure_ascii=False, indent=1))
 print(json.dumps(diag, ensure_ascii=False, indent=1))
 sys.exit(0 if len(diag['files']) == 2 else 3)
