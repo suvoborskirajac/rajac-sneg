@@ -14,296 +14,54 @@
    "filter": "contains(Name,'VPP_2022_S2_T34TDP-010m')",
    "results": [
     {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_AMPL",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-ampl_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_AMPL",
-     "ContentLength": 249646614
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSV",
-     "ContentLength": 222877628
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSV",
-     "ContentLength": 229046595
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXD",
-     "ContentLength": 112619549
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_LENGTH",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-length_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_LENGTH",
-     "ContentLength": 139154432
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXV",
-     "ContentLength": 248333978
-    },
-    {
      "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD",
      "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD",
      "ContentLength": 107910957
     },
     {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSD",
-     "ContentLength": 134370201
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_LSLOPE",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-lslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_LSLOPE",
-     "ContentLength": 186204138
-    },
-    {
      "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG",
      "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG",
      "ContentLength": 15963510
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_SPROD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SPROD",
-     "ContentLength": 213377771
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_TPROD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-tprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_TPROD",
-     "ContentLength": 213538927
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_MINV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-minv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MINV",
-     "ContentLength": 155081444
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_RSLOPE",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-rslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_RSLOPE",
-     "ContentLength": 167673807
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXD",
-     "ContentLength": 19794154
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_LSLOPE",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-lslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_LSLOPE",
-     "ContentLength": 31294962
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_QFLAG",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_QFLAG",
-     "ContentLength": 10038459
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSV",
-     "ContentLength": 36865524
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSD",
-     "ContentLength": 19774571
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_MINV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-minv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MINV",
-     "ContentLength": 34747088
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSV",
-     "ContentLength": 35430793
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSD",
-     "ContentLength": 22170706
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_AMPL",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-ampl_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_AMPL",
-     "ContentLength": 38643958
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_LENGTH",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-length_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_LENGTH",
-     "ContentLength": 24709069
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXV",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXV",
-     "ContentLength": 38597247
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_SPROD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SPROD",
-     "ContentLength": 32485967
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_RSLOPE",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-rslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_RSLOPE",
-     "ContentLength": 31085440
-    },
-    {
-     "Name": "VPP_2022_S2_T34TDP-010m_V105_SEASON2_TPROD",
-     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-tprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_TPROD",
-     "ContentLength": 32773097
     }
    ]
   }
  ],
- "files": {},
- "tried_prefixes": [
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-ampl_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_AMPL",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-length_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_LENGTH",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-lslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_LSLOPE",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SPROD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-tprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_TPROD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-minv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MINV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-rslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_RSLOPE",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-lslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_LSLOPE",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_QFLAG",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-minv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MINV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-ampl_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_AMPL",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-length_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_LENGTH",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXV",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SPROD",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-rslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_RSLOPE",
-  "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-tprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_TPROD",
-  "CLMS/Pan-European/Biophysical/VPP/v01/2022/s1"
- ],
- "list_errors": [
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-ampl_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_AMPL",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=807d5249553cd5dd525af108817dd25749302bece1d97ca1411d2be200b1ccbf'\")"
+ "files": {
+  "SOSD": {
+   "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD/VPP_2022_S2_T34TDP-010m_V105_s1_SOSD.tif",
+   "product": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD",
+   "saved_as": "VPP_2022_S2_T34TDP-010m_V105_s1_SOSD.tif",
+   "bytes": 107902295,
+   "sha256": "36d4a6504ac046cd4a3584483b8d9416a0203d3b2bd2241180fcfef54d5e2e4f"
   },
+  "QFLAG": {
+   "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG/VPP_2022_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+   "product": "VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG",
+   "saved_as": "VPP_2022_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+   "bytes": 15959608,
+   "sha256": "d8c9c49619249ded2edbb1065ee1b437ab8454ac79b55554caabb7b7689157fd"
+  }
+ },
+ "tried": [
   {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=fd5257eb009ad9ea381f708c8a6b58f9313095ce321ab5fe6fd228bf91302d93'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=0c50f29fb772e060121c93dc3ad090f4259182ac494a2965384c73ab1f2ae122'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=a00b843823824cfe11ecfef9d7c40d2b015975f40eb780ab2dad6788735a9619'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-length_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_LENGTH",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=eb5fb8620a3fa9b13a145e90969165205225c8fdd9deb115020f52d1e8f208da'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MAXV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=07fff24de9d480cac6fd7c594f2495af19502ce96cb6ef82956120adbaeab797'\")"
-  },
-  {
+   "kind": "SOSD",
    "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=c1c84f001b4433f8529e34bff34da4f1ff9098a235d1d1d8094e5451e761153d'\")"
+   "keys": [
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD/Legends/clms_vpp_vpp-sosd_europe_10m_yearly_v1_2022.qml",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD/Legends/clms_vpp_vpp-sosd_europe_10m_yearly_v1_2022.sld",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD/Legends/clms_vpp_vpp-sosd_europe_10m_yearly_v1_2022.txt",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD/VPP_2022_S2_T34TDP-010m_V105_s1_SOSD.tif"
+   ]
   },
   {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_EOSD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=2be3e4f1c279b476aa419a1613d2418a75a16206ec291c30fc94836ab6aaa5be'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-lslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_LSLOPE",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=b7bf921b2f2acc54239460351ab2c4bde590cc2eab52b91fc8a0b021400738f4'\")"
-  },
-  {
+   "kind": "QFLAG",
    "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=4702c29d6169c64f9c14d5c6ed40a82967ab3241ed961ee24ccec321f43a4daa'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SPROD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=aeb464db7721b3d6cc48050ac3401f67dc902b49d483a4210ce42f0f20c67567'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-tprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_TPROD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=38cead8ae12a442ecddf128a4f8b6c85f720a13b1788658a5ec274462655cad3'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-minv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_MINV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=1e2ca2e93d629175744509ef49a4aa32fbf94e7f05ca795588ded35a1ca3e990'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-rslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_RSLOPE",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=307ff9ad4bd899b168175d1e4cf89a400f60aa816eb6b016faa961e38a519b18'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=2efb754bd0b1dd4456b6da3c7dfeffff3d1728f3a8c58e85f39277525348045a'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-lslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_LSLOPE",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=3a95bb141517acb89fa40586a04753fc60001b1e386a5717d2a70269da8d40d3'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_QFLAG",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=6e8a54769f272ecf4f20db68ba8e260c5e36db768b8793338ed8d23293344b6b'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=7f4655521da20c7fca6cd0ec1f877c67a06a9237dcfcdd5794192bf149de0e72'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SOSD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=f0dea083b4ef6d323ea9a7005f9a02c7a07b03646b93f6d4ee9dc273de2ad4c3'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-minv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MINV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=effe143a69cafb58531eaefd91bc8898b79d2ab8422dda00b1eb38a9288aa08c'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=e90cf6b7e3fe3e7207f7e4033f27bdfc5d237fc755743efa8523a3d5b603e89e'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-eosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_EOSD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=ee0f843a32be0226f8198842b4dc7dd6ad6f93f1fe48b4df23034869966957b8'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-ampl_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_AMPL",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=c2ff47714b6227b8a130b108efe20d6d926448851ec235d978319ab68992991d'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-length_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_LENGTH",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=07e3db7a696c1f85c9c561e940a5c09b9035cd3be76a58cc45f84303c1e63a13'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-maxv_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_MAXV",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=8d71ad13a84adf7283df69fb8a50a36356f37ad08bfe611f4909c7154777bde6'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_SPROD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=b16f0e39e0a886e687c8680ade86a4b57deb8fc932d3cc4c425b3a284cd892df'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-rslope_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_RSLOPE",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=4abe8619819edcd4e105008440d1fd75403be3feceeb56933ea5aa50dc44c374'\")"
-  },
-  {
-   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-tprod_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON2_TPROD",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=8300ce3b382e002694b10e19ba3496b3187afc0fed90d4656f86dfb5d9e9233c'\")"
-  },
-  {
-   "prefix": "CLMS/Pan-European/Biophysical/VPP/v01/2022/s1",
-   "error": "HTTPClientError(\"An HTTP Client raised an unhandled exception: Invalid header value b'AWS4-HMAC-SHA256 Credential=T4VMOOXQUIURCAARIYVS\\\\n/20261222/default/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=31e5e7ad0febec0a1b0465ae712cc2d640d1436cdad6c8b40d47a97526011010'\")"
+   "keys": [
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG/Legends/clms_vpp_vpp-qflag_europe_10m_yearly_v1.qml",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG/Legends/clms_vpp_vpp-qflag_europe_10m_yearly_v1.sld",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG/Legends/clms_vpp_vpp-qflag_europe_10m_yearly_v1.txt",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG/VPP_2022_S2_T34TDP-010m_V105_s1_QFLAG.tif"
+   ]
   }
  ]
 }
