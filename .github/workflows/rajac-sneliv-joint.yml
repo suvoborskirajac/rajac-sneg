@@ -1,0 +1,89 @@
+name: RVRI SNELIV-01 - zajednicki sneg i ozelenjavanje (jedna godina)
+
+# Preuzima izvorne HR-VPP SOSD i QFLAG (CDSE, postojeci nalog) i FSC paket iz arhive ovog repozitorijuma,
+# pokrece analiza/sneliv01/joint_support.py i upisuje male rezultate (CSV, JSON, isecci rastera) u granu
+# sneliv-rezultati. Pune plocice se ne cuvaju. Nema rasporeda: radi samo kad se promeni proba/sneliv-joint.json.
+on:
+  workflow_dispatch:
+  push:
+    branches: [laboratorija-proba]
+    paths: [proba/sneliv-joint.json]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  joint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalacija (sistemski Python sa GDAL)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-gdal python3-numpy python3-boto3 gdal-bin
+          /usr/bin/python3 -c "from osgeo import gdal; import numpy, boto3; print(gdal.__version__, numpy.__version__)"
+      - name: Zadatak
+        id: z
+        run: |
+          G=$(/usr/bin/python3 -c "import json;print(json.load(open('proba/sneliv-joint.json'))['godina'])")
+          echo "godina=$G" >> "$GITHUB_OUTPUT"
+          echo "sezona=$((G-1))" >> "$GITHUB_OUTPUT"
+      - name: FSC paket sezone iz arhive (GitHub, ne Copernicus)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          S: ${{ steps.z.outputs.sezona }}
+        run: |
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=RAJAC-SNEG-${S}&per_page=100" --jq '[.artifacts[] | select(.expired==false)] | sort_by(.created_at) | last | .id // empty')
+          test -n "$id" || { echo "Nema neisteklog paketa RAJAC-SNEG-${S}"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "analiza/sneliv01/izvori/RAJAC-SNEG-${S}-github.zip"
+          ls -l analiza/sneliv01/izvori
+      - name: SOSD i QFLAG sa CDSE
+        env:
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
+          G: ${{ steps.z.outputs.godina }}
+        run: |
+          mkdir -p out
+          /usr/bin/python3 -u analiza/sneliv01/preuzmi_vpp.py analiza/sneliv01/izvori/sosd-qflag-T34TDP-stac.json "$G" analiza/sneliv01/izvori "out/preuzimanje-${G}.json"
+      - name: Opis rastera
+        if: always()
+        env:
+          G: ${{ steps.z.outputs.godina }}
+        run: |
+          for f in analiza/sneliv01/izvori/VPP_*.tif; do [ -f "$f" ] || continue; echo "== $f"; gdalinfo -stats "$f" | grep -v -E '^\s+[0-9.-]+,' ; done > "out/gdalinfo-${G}.txt" 2>&1 || true
+          cat "out/gdalinfo-${G}.txt" | head -150
+      - name: Zajednicki proracun
+        env:
+          G: ${{ steps.z.outputs.godina }}
+        working-directory: analiza/sneliv01
+        run: |
+          /usr/bin/python3 -u joint_support.py izvori SNELIV-01-snow-overlap.csv izvori/sosd-qflag-T34TDP-stac.json "../../out/SNELIV-01-joint-${G}.csv" --year "$G" 2>&1 | tee "../../out/joint-${G}.log"
+      - name: Isecci rastera oko PIO
+        if: always()
+        env:
+          G: ${{ steps.z.outputs.godina }}
+        run: |
+          for f in analiza/sneliv01/izvori/VPP_*.tif; do [ -f "$f" ] || continue
+            gdal_translate -q -projwin 432240 4890700 444260 4885400 -co COMPRESS=DEFLATE "$f" "out/isecak-$(basename "$f")"; done
+          ls -l out
+      - name: Upis rezultata u granu sneliv-rezultati
+        if: always()
+        env:
+          G: ${{ steps.z.outputs.godina }}
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code "$URL" sneliv-rezultati >/dev/null; then
+            git clone -q --depth 1 -b sneliv-rezultati "$URL" /tmp/rb
+          else
+            git init -q -b sneliv-rezultati /tmp/rb && git -C /tmp/rb remote add origin "$URL"
+          fi
+          mkdir -p "/tmp/rb/rezultati/${G}" && cp -r out/. "/tmp/rb/rezultati/${G}/"
+          cd /tmp/rb
+          git config user.name "rajac-sneliv"
+          git config user.email "actions@users.noreply.github.com"
+          git add rezultati
+          git commit -q -m "SNELIV-01 ${G}: zajednicki sneg i ozelenjavanje (run ${GITHUB_RUN_ID})" || true
+          git push -q origin HEAD:sneliv-rezultati

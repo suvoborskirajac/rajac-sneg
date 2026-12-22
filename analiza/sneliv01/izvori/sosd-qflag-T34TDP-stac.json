@@ -1,0 +1,469 @@
+{
+  "source": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items?bbox=20.19%2C44.10%2C20.32%2C44.19&datetime=2017-01-01T00%3A00%3A00Z%2F2024-12-31T23%3A59%3A59Z&limit=100",
+  "items": [
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 21424114,
+          "href": "s3://hr-vpp-products-vpp-v01-2017/CLMS/Pan-European/Biophysical/VPP/v01/2017/s1/VPP_2017_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 111701164,
+          "href": "s3://hr-vpp-products-vpp-v01-2017/CLMS/Pan-European/Biophysical/VPP/v01/2017/s1/VPP_2017_S2_T34TDP-010m_V101_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2017_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2017_S2_T34TDP-010m_V101_s1",
+      "time": "2017-01-01T00:00:00Z"
+    },
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 11785508,
+          "href": "s3://hr-vpp-products-vpp-v01-2018/CLMS/Pan-European/Biophysical/VPP/v01/2018/s1/VPP_2018_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 104169503,
+          "href": "s3://hr-vpp-products-vpp-v01-2018/CLMS/Pan-European/Biophysical/VPP/v01/2018/s1/VPP_2018_S2_T34TDP-010m_V101_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2018_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2018_S2_T34TDP-010m_V101_s1",
+      "time": "2018-01-01T00:00:00Z"
+    },
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 16366422,
+          "href": "s3://hr-vpp-products-vpp-v01-2019/CLMS/Pan-European/Biophysical/VPP/v01/2019/s1/VPP_2019_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 109502765,
+          "href": "s3://hr-vpp-products-vpp-v01-2019/CLMS/Pan-European/Biophysical/VPP/v01/2019/s1/VPP_2019_S2_T34TDP-010m_V101_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2019_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2019_S2_T34TDP-010m_V101_s1",
+      "time": "2019-01-01T00:00:00Z"
+    },
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 17775728,
+          "href": "s3://hr-vpp-products-vpp-v01-2020/CLMS/Pan-European/Biophysical/VPP/v01/2020/s1/VPP_2020_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 109684369,
+          "href": "s3://hr-vpp-products-vpp-v01-2020/CLMS/Pan-European/Biophysical/VPP/v01/2020/s1/VPP_2020_S2_T34TDP-010m_V101_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2020_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2020_S2_T34TDP-010m_V101_s1",
+      "time": "2020-01-01T00:00:00Z"
+    },
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 13553029,
+          "href": "s3://hr-vpp-products-vpp-v01-2021/CLMS/Pan-European/Biophysical/VPP/v01/2021/s1/VPP_2021_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 104038686,
+          "href": "s3://hr-vpp-products-vpp-v01-2021/CLMS/Pan-European/Biophysical/VPP/v01/2021/s1/VPP_2021_S2_T34TDP-010m_V105_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2021_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2021_S2_T34TDP-010m_V101_s1",
+      "time": "2021-01-01T00:00:00Z"
+    },
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 15959608,
+          "href": "s3://hr-vpp-products-vpp-v01-2022/CLMS/Pan-European/Biophysical/VPP/v01/2022/s1/VPP_2022_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 107902295,
+          "href": "s3://hr-vpp-products-vpp-v01-2022/CLMS/Pan-European/Biophysical/VPP/v01/2022/s1/VPP_2022_S2_T34TDP-010m_V105_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2022_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2022_S2_T34TDP-010m_V101_s1",
+      "time": "2022-01-01T00:00:00Z"
+    },
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 15541545,
+          "href": "s3://hr-vpp-products-vpp-v01-2023/CLMS/Pan-European/Biophysical/VPP/v01/2023/s1/VPP_2023_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 116049942,
+          "href": "s3://hr-vpp-products-vpp-v01-2023/CLMS/Pan-European/Biophysical/VPP/v01/2023/s1/VPP_2023_S2_T34TDP-010m_V105_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2023_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2023_S2_T34TDP-010m_V101_s1",
+      "time": "2023-01-01T00:00:00Z"
+    },
+    {
+      "assets": {
+        "QFLAG": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+              "name": "QFLAG",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Confidence-level quality flag indicating the quality of the Vegetation Phenology and Productivity Parameters.",
+          "file:size": 12095033,
+          "href": "s3://hr-vpp-products-vpp-v01-2024/CLMS/Pan-European/Biophysical/VPP/v01/2024/s1/VPP_2024_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "QFLAG",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        },
+        "SOSD": {
+          "bands": [
+            {
+              "data_type": "uint8",
+              "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+              "name": "SOSD",
+              "nodata": 0,
+              "raster:bits_per_sample": 8,
+              "raster:sampling": "area",
+              "raster:spatial_resolution": 10
+            }
+          ],
+          "description": "Date when the vegetation growing season starts in the Plant Phenology Index (PPI) profile; by definition when PPI reaches 25% of the season amplitude during the green-up period.",
+          "file:size": 107525896,
+          "href": "s3://hr-vpp-products-vpp-v01-2024/CLMS/Pan-European/Biophysical/VPP/v01/2024/s1/VPP_2024_S2_T34TDP-010m_V105_s1_SOSD.tif",
+          "roles": [
+            "data"
+          ],
+          "title": "SOSD",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+        }
+      },
+      "epsg": "EPSG:32634",
+      "geotransform": [
+        10,
+        0,
+        399960,
+        0,
+        -10,
+        4900020
+      ],
+      "id": "VPP_2024_S2_T34TDP-010m_V101_s1",
+      "item": "https://stac.openeo.vito.be/collections/copernicus_r_utm-wgs84_10_m_hrvpp-vpp_p_2017-now_v01_stac1_1/items/VPP_2024_S2_T34TDP-010m_V101_s1",
+      "time": "2024-01-01T00:00:00Z"
+    }
+  ]
+}
