@@ -1,0 +1,107 @@
+{
+ "window_32634": [
+  432240,
+  4885400,
+  444260,
+  4890700
+ ],
+ "candidates": 109,
+ "years": {
+  "2017": {
+   "product": "CLMS_HRLVLCC_GRA_S2017_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2017/01/01/CLMS_HRLVLCC_GRA_S2017_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2017_R10m_E51N23_03035_V01_R01.tif",
+   "bytes": 7953967,
+   "sha256": "5c7281d463f6a145e974498c75607d8bffcc047bf05bb6986205941e1fad3104",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 497392,
+    "1": 139668
+   }
+  },
+  "2018": {
+   "product": "CLMS_HRLVLCC_GRA_S2018_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2018/01/01/CLMS_HRLVLCC_GRA_S2018_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2018_R10m_E51N23_03035_V01_R01.tif",
+   "bytes": 7752453,
+   "sha256": "afeac867b3938a64a87f085c5658594420890bc94c9b24dc93c1252dc09ebcb8",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 505489,
+    "1": 131571
+   }
+  },
+  "2019": {
+   "product": "CLMS_HRLVLCC_GRA_S2019_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2019/01/01/CLMS_HRLVLCC_GRA_S2019_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2019_R10m_E51N23_03035_V01_R01.tif",
+   "bytes": 7629446,
+   "sha256": "9e45bbac8e7676b6143c762bbf44ea4a4cea64e399ef7d6f5f70f7c7bd280a8f",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 511189,
+    "1": 125871
+   }
+  },
+  "2020": {
+   "product": "CLMS_HRLVLCC_GRA_S2020_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2020/01/01/CLMS_HRLVLCC_GRA_S2020_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2020_R10m_E51N23_03035_V01_R01.tif",
+   "bytes": 7504726,
+   "sha256": "9e1e4b1f641d95298709de8f6cea945b97b7a12ee59a0210c510684514297680",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 514743,
+    "1": 122317
+   }
+  },
+  "2021": {
+   "product": "CLMS_HRLVLCC_GRA_S2021_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2021/01/01/CLMS_HRLVLCC_GRA_S2021_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2021_R10m_E51N23_03035_V01_R01.tif",
+   "bytes": 7425238,
+   "sha256": "fa770f82a1007eb983de54e0da5085dae87e6af6ba8338c2e33bc74f5616f261",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 517337,
+    "1": 119723
+   }
+  },
+  "2022": {
+   "product": "CLMS_HRLVLCC_GRA_S2022_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2022/01/01/CLMS_HRLVLCC_GRA_S2022_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2022_R10m_E51N23_03035_V01_R01.tif",
+   "bytes": 7343346,
+   "sha256": "49fa8171236d4149b5267a459ffb5c137606f0f05abbd7385d0e529c0aa51528",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 519601,
+    "1": 117459
+   }
+  },
+  "2023": {
+   "product": "CLMS_HRLVLCC_GRA_S2023_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2023/01/01/CLMS_HRLVLCC_GRA_S2023_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2023_R10m_E51N23_03035_V01_R01.tif",
+   "bytes": 7357248,
+   "sha256": "e0b27aa80d385eafa87c328b50944fb07cf0aea6ae88a1db0261b3b20d8208ad",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 516710,
+    "1": 120350
+   }
+  },
+  "2024": {
+   "product": "CLMS_HRLVLCC_GRA_S2024_R10m_E51N23_03035_V01_R00",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2024/01/01/CLMS_HRLVLCC_GRA_S2024_R10m_E51N23_03035_V01_R00/CLMS_HRLVLCC_GRA_S2024_R10m_E51N23_03035_V01_R00.tif",
+   "bytes": 7416198,
+   "sha256": "d82df6ee2e225137715fef8914f08b784126a750c518a8aa74526da65532e8a9",
+   "type": "Byte",
+   "nodata": null,
+   "values_in_window": {
+    "0": 515291,
+    "1": 121769
+   }
+  }
+ }
+}
