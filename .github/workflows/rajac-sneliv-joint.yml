@@ -1,4 +1,4 @@
-name: RVRI SNELIV-01 - zajednicki sneg i ozelenjavanje (jedna godina)
+name: RVRI SNELIV-01 - zajednicki sneg i ozelenjavanje
 
 # Preuzima izvorne HR-VPP SOSD i QFLAG (CDSE, postojeci nalog) i FSC paket iz arhive ovog repozitorijuma,
 # pokrece analiza/sneliv01/joint_support.py i upisuje male rezultate (CSV, JSON, isecci rastera) u granu
@@ -14,11 +14,30 @@ permissions:
   actions: read
 
 jobs:
-  joint:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    outputs:
+      godine: ${{ steps.p.outputs.godine }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        run: echo "godine=$(python3 -c "import json;d=json.load(open('proba/sneliv-joint.json'));print(json.dumps(d.get('godine',[d.get('godina')])))")" >> "$GITHUB_OUTPUT"
+
+  joint:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        godina: ${{ fromJSON(needs.plan.outputs.godine) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Instalacija (sistemski Python sa GDAL)
         run: |
           sudo apt-get update -qq
@@ -27,7 +46,7 @@ jobs:
       - name: Zadatak
         id: z
         run: |
-          G=$(/usr/bin/python3 -c "import json;print(json.load(open('proba/sneliv-joint.json'))['godina'])")
+          G=${{ matrix.godina }}
           echo "godina=$G" >> "$GITHUB_OUTPUT"
           echo "sezona=$((G-1))" >> "$GITHUB_OUTPUT"
       - name: FSC paket sezone iz arhive (GitHub, ne Copernicus)
@@ -68,10 +87,24 @@ jobs:
           for f in analiza/sneliv01/izvori/VPP_*.tif; do [ -f "$f" ] || continue
             gdal_translate -q -projwin 432240 4890700 444260 4885400 -co COMPRESS=DEFLATE "$f" "out/isecak-$(basename "$f")"; done
           ls -l out
-      - name: Upis rezultata u granu sneliv-rezultati
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: SNELIV-01-JOINT-${{ matrix.godina }}
+          path: out/
+          retention-days: 30
+
+  upis:
+    needs: joint
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: SNELIV-01-JOINT-*
+          path: preuzeto
+      - name: Upis rezultata u granu sneliv-rezultati
         env:
-          G: ${{ steps.z.outputs.godina }}
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -80,10 +113,10 @@ jobs:
           else
             git init -q -b sneliv-rezultati /tmp/rb && git -C /tmp/rb remote add origin "$URL"
           fi
-          mkdir -p "/tmp/rb/rezultati/${G}" && cp -r out/. "/tmp/rb/rezultati/${G}/"
+          for d in preuzeto/SNELIV-01-JOINT-*; do G=${d##*-}; mkdir -p "/tmp/rb/rezultati/${G}"; cp -r "$d"/. "/tmp/rb/rezultati/${G}/"; done
           cd /tmp/rb
           git config user.name "rajac-sneliv"
           git config user.email "actions@users.noreply.github.com"
           git add rezultati
-          git commit -q -m "SNELIV-01 ${G}: zajednicki sneg i ozelenjavanje (run ${GITHUB_RUN_ID})" || true
+          git commit -q -m "SNELIV-01: zajednicki sneg i ozelenjavanje, vise godina (run ${GITHUB_RUN_ID})" || true
           git push -q origin HEAD:sneliv-rezultati
