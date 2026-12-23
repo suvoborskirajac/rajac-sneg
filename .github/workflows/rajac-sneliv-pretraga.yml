@@ -1,0 +1,16 @@
+name: RVRI SNELIV-01 - pretraga CLMS travnjackih slojeva (samo citanje)
+on:
+  workflow_dispatch:
+  push:
+    branches: [laboratorija-proba]
+    paths: [proba/sneliv-pretraga.json]
+permissions:
+  contents: read
+jobs:
+  pretraga:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -I -u analiza/sneliv01/trazi_clms.py pretraga.json
