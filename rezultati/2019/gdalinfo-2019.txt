@@ -1,0 +1,148 @@
+== analiza/sneliv01/izvori/VPP_2019_S2_T34TDP-010m_V101_s1_QFLAG.tif
+Driver: GTiff/GeoTIFF
+Files: analiza/sneliv01/izvori/VPP_2019_S2_T34TDP-010m_V101_s1_QFLAG.tif
+Size is 10980, 10980
+Coordinate System is:
+PROJCRS["WGS 84 / UTM zone 34N",
+    BASEGEOGCRS["WGS 84",
+        DATUM["World Geodetic System 1984",
+            ELLIPSOID["WGS 84",6378137,298.257223563,
+                LENGTHUNIT["metre",1]]],
+        PRIMEM["Greenwich",0,
+            ANGLEUNIT["degree",0.0174532925199433]],
+        ID["EPSG",4326]],
+    CONVERSION["UTM zone 34N",
+        METHOD["Transverse Mercator",
+            ID["EPSG",9807]],
+        PARAMETER["Latitude of natural origin",0,
+            ANGLEUNIT["degree",0.0174532925199433],
+            ID["EPSG",8801]],
+        PARAMETER["Longitude of natural origin",21,
+            ANGLEUNIT["degree",0.0174532925199433],
+            ID["EPSG",8802]],
+        PARAMETER["Scale factor at natural origin",0.9996,
+            SCALEUNIT["unity",1],
+            ID["EPSG",8805]],
+        PARAMETER["False easting",500000,
+            LENGTHUNIT["metre",1],
+            ID["EPSG",8806]],
+        PARAMETER["False northing",0,
+            LENGTHUNIT["metre",1],
+            ID["EPSG",8807]]],
+    CS[Cartesian,2],
+        AXIS["(E)",east,
+            ORDER[1],
+            LENGTHUNIT["metre",1]],
+        AXIS["(N)",north,
+            ORDER[2],
+            LENGTHUNIT["metre",1]],
+    USAGE[
+        SCOPE["Navigation and medium accuracy spatial referencing."],
+        AREA["Between 18°E and 24°E, northern hemisphere between equator and 84°N, onshore and offshore. Albania. Belarus. Bosnia and Herzegovina. Bulgaria. Central African Republic. Chad. Croatia. Democratic Republic of the Congo (Zaire). Estonia. Finland. Greece. Hungary. Italy. Kosovo. Latvia. Libya. Lithuania. Montenegro. North Macedonia. Norway, including Svalbard and Bjornoys. Poland. Romania. Russian Federation. Serbia. Slovakia. Sudan. Sweden. Ukraine."],
+        BBOX[0,18,84,24]],
+    ID["EPSG",32634]]
+Data axis to CRS axis mapping: 1,2
+Origin = (399960.000000000000000,4900020.000000000000000)
+Pixel Size = (10.000000000000000,-10.000000000000000)
+Metadata:
+  AREA_OR_POINT=Area
+  file_creation=2021:08:10 18:37:39
+  Flag_meaning=(no data (time series was not processed), No season found, Filled, -, Low green down, Low green peak, Low green up, Medium green up, Medium green peak, Medium green down, High)
+  Flag_value=(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+  input_time_window=2016-10-01 to 2021-02-29
+  TIFFTAG_COPYRIGHT=Copernicus service information 2021
+  TIIFTAG_SOFTWARE=Timesat : TIMESAT4.1.5
+Image Structure Metadata:
+  COMPRESSION=DEFLATE
+  INTERLEAVE=BAND
+Corner Coordinates:
+Upper Left  (  399960.000, 4900020.000) ( 19d44'49.27"E, 44d14'47.56"N)
+Lower Left  (  399960.000, 4790220.000) ( 19d46' 2.91"E, 43d15'29.34"N)
+Upper Right (  509760.000, 4900020.000) ( 21d 7'20.12"E, 44d15'12.07"N)
+Lower Right (  509760.000, 4790220.000) ( 21d 7'12.94"E, 43d15'53.02"N)
+Center      (  454860.000, 4845120.000) ( 20d26'21.31"E, 43d45'27.90"N)
+Band 1 Block=512x512 Type=Byte, ColorInterp=Gray
+  Description = Vegetation and Phenological Production Quality Flag 2019.0-season1
+  Minimum=1.000, Maximum=10.000, Mean=9.369, StdDev=1.029
+  NoData Value=0
+  Overviews: 2745x2745, 1373x1373, 687x687, 344x344
+  Metadata:
+    STATISTICS_MAXIMUM=10
+    STATISTICS_MEAN=9.3693296914731
+    STATISTICS_MINIMUM=1
+    STATISTICS_STDDEV=1.0288523418474
+    STATISTICS_VALID_PERCENT=99.68
+== analiza/sneliv01/izvori/VPP_2019_S2_T34TDP-010m_V101_s1_SOSD.tif
+Driver: GTiff/GeoTIFF
+Files: analiza/sneliv01/izvori/VPP_2019_S2_T34TDP-010m_V101_s1_SOSD.tif
+Size is 10980, 10980
+Coordinate System is:
+PROJCRS["WGS 84 / UTM zone 34N",
+    BASEGEOGCRS["WGS 84",
+        DATUM["World Geodetic System 1984",
+            ELLIPSOID["WGS 84",6378137,298.257223563,
+                LENGTHUNIT["metre",1]]],
+        PRIMEM["Greenwich",0,
+            ANGLEUNIT["degree",0.0174532925199433]],
+        ID["EPSG",4326]],
+    CONVERSION["UTM zone 34N",
+        METHOD["Transverse Mercator",
+            ID["EPSG",9807]],
+        PARAMETER["Latitude of natural origin",0,
+            ANGLEUNIT["degree",0.0174532925199433],
+            ID["EPSG",8801]],
+        PARAMETER["Longitude of natural origin",21,
+            ANGLEUNIT["degree",0.0174532925199433],
+            ID["EPSG",8802]],
+        PARAMETER["Scale factor at natural origin",0.9996,
+            SCALEUNIT["unity",1],
+            ID["EPSG",8805]],
+        PARAMETER["False easting",500000,
+            LENGTHUNIT["metre",1],
+            ID["EPSG",8806]],
+        PARAMETER["False northing",0,
+            LENGTHUNIT["metre",1],
+            ID["EPSG",8807]]],
+    CS[Cartesian,2],
+        AXIS["(E)",east,
+            ORDER[1],
+            LENGTHUNIT["metre",1]],
+        AXIS["(N)",north,
+            ORDER[2],
+            LENGTHUNIT["metre",1]],
+    USAGE[
+        SCOPE["Navigation and medium accuracy spatial referencing."],
+        AREA["Between 18°E and 24°E, northern hemisphere between equator and 84°N, onshore and offshore. Albania. Belarus. Bosnia and Herzegovina. Bulgaria. Central African Republic. Chad. Croatia. Democratic Republic of the Congo (Zaire). Estonia. Finland. Greece. Hungary. Italy. Kosovo. Latvia. Libya. Lithuania. Montenegro. North Macedonia. Norway, including Svalbard and Bjornoys. Poland. Romania. Russian Federation. Serbia. Slovakia. Sudan. Sweden. Ukraine."],
+        BBOX[0,18,84,24]],
+    ID["EPSG",32634]]
+Data axis to CRS axis mapping: 1,2
+Origin = (399960.000000000000000,4900020.000000000000000)
+Pixel Size = (10.000000000000000,-10.000000000000000)
+Metadata:
+  AREA_OR_POINT=Area
+  file_creation=2021:08:10 18:15:06
+  input_time_window=2016-10-01 to 2021-02-29
+  TIFFTAG_COPYRIGHT=Copernicus service information 2021
+  TIIFTAG_SOFTWARE=Timesat : TIMESAT4.1.5
+Image Structure Metadata:
+  COMPRESSION=DEFLATE
+  INTERLEAVE=BAND
+Corner Coordinates:
+Upper Left  (  399960.000, 4900020.000) ( 19d44'49.27"E, 44d14'47.56"N)
+Lower Left  (  399960.000, 4790220.000) ( 19d46' 2.91"E, 43d15'29.34"N)
+Upper Right (  509760.000, 4900020.000) ( 21d 7'20.12"E, 44d15'12.07"N)
+Lower Right (  509760.000, 4790220.000) ( 21d 7'12.94"E, 43d15'53.02"N)
+Center      (  454860.000, 4845120.000) ( 20d26'21.31"E, 43d45'27.90"N)
+Band 1 Block=512x512 Type=Int16, ColorInterp=Gray
+  Description = Start of season date 2019-season1
+  Minimum=18030.000, Maximum=19360.000, Mean=19112.404, StdDev=49.078
+  NoData Value=0
+  Overviews: 2745x2745, 1373x1373, 687x687, 344x344
+  Unit Type: YYDOY
+  Metadata:
+    PhysRange=-
+    STATISTICS_MAXIMUM=19360
+    STATISTICS_MEAN=19112.404456647
+    STATISTICS_MINIMUM=18030
+    STATISTICS_STDDEV=49.077797266576
+    STATISTICS_VALID_PERCENT=99.57

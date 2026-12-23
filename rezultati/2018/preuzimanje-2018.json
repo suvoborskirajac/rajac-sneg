@@ -1,0 +1,67 @@
+{
+ "year": 2018,
+ "stac_id": "VPP_2018_S2_T34TDP-010m_V101_s1",
+ "wanted": {
+  "SOSD": "VPP_2018_S2_T34TDP-010m_V101_s1_SOSD.tif",
+  "QFLAG": "VPP_2018_S2_T34TDP-010m_V101_s1_QFLAG.tif"
+ },
+ "stac_sizes": {
+  "SOSD": 104169503,
+  "QFLAG": 11785508
+ },
+ "catalogue": [
+  {
+   "filter": "contains(Name,'VPP_2018_S2_T34TDP-010m')",
+   "results": [
+    {
+     "Name": "VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD",
+     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD",
+     "ContentLength": 104178165
+    },
+    {
+     "Name": "VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG",
+     "S3Path": "/eodata/CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG",
+     "ContentLength": 11789410
+    }
+   ]
+  }
+ ],
+ "files": {
+  "SOSD": {
+   "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD/VPP_2018_S2_T34TDP-010m_V101_s1_SOSD.tif",
+   "product": "VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD",
+   "saved_as": "VPP_2018_S2_T34TDP-010m_V101_s1_SOSD.tif",
+   "bytes": 104169503,
+   "sha256": "8a0f06889c2f39a136da1248b85eb99ccc5001ad8439d20ced5c573b689fecd8"
+  },
+  "QFLAG": {
+   "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG/VPP_2018_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+   "product": "VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG",
+   "saved_as": "VPP_2018_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+   "bytes": 11785508,
+   "sha256": "535a297cbfa7fdfb648f74efd74d0292d918fb40d5080719f9fa39c88cad83cf"
+  }
+ },
+ "tried": [
+  {
+   "kind": "SOSD",
+   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD",
+   "keys": [
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD/Legends/clms_vpp_vpp-sosd_europe_10m_yearly_v1_2018.qml",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD/Legends/clms_vpp_vpp-sosd_europe_10m_yearly_v1_2018.sld",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD/Legends/clms_vpp_vpp-sosd_europe_10m_yearly_v1_2018.txt",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD/VPP_2018_S2_T34TDP-010m_V101_s1_SOSD.tif"
+   ]
+  },
+  {
+   "kind": "QFLAG",
+   "prefix": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG",
+   "keys": [
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG/Legends/clms_vpp_vpp-qflag_europe_10m_yearly_v1.qml",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG/Legends/clms_vpp_vpp-qflag_europe_10m_yearly_v1.sld",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG/Legends/clms_vpp_vpp-qflag_europe_10m_yearly_v1.txt",
+    "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG/VPP_2018_S2_T34TDP-010m_V101_s1_QFLAG.tif"
+   ]
+  }
+ ]
+}
