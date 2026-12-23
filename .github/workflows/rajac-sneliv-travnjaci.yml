@@ -1,0 +1,38 @@
+name: RVRI SNELIV-01 - maska travnjaka CLMS GRA (2017-2024)
+on:
+  workflow_dispatch:
+  push:
+    branches: [laboratorija-proba]
+    paths: [proba/sneliv-travnjaci.json]
+permissions:
+  contents: write
+jobs:
+  gra:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Instalacija
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-gdal python3-numpy python3-boto3
+      - name: Udeo travnjaka po livadi
+        env:
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
+        run: |
+          mkdir -p out
+          /usr/bin/python3 -u analiza/sneliv01/travnjaci_gra.py analiza/sneliv01/izvori analiza/sneliv01/SNELIV-01-snow-overlap.csv out/SNELIV-01-travnjaci-gra.csv out/SNELIV-01-travnjaci-gra.json
+      - name: Upis u granu sneliv-rezultati
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 -b sneliv-rezultati "$URL" /tmp/rb
+          mkdir -p /tmp/rb/rezultati/travnjaci && cp -r out/. /tmp/rb/rezultati/travnjaci/
+          cd /tmp/rb && git config user.name "rajac-sneliv" && git config user.email "actions@users.noreply.github.com"
+          git add rezultati && git commit -q -m "SNELIV-01: maska travnjaka CLMS GRA (run ${GITHUB_RUN_ID})" || true
+          git push -q origin HEAD:sneliv-rezultati
