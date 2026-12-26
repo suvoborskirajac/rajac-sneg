@@ -16,7 +16,21 @@ gdal.UseExceptions()
 
 src, out_csv, out_json = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 YEARS = range(2017, 2025)
-X0, Y0, X1, Y1 = 432240, 4885400, 444260, 4893400
+KML = 'https://www.google.com/maps/d/u/0/kml?forcekml=1&mid=1_BVwNjOoX3syNvJMWNA6PlvKOoqpH_Y'
+import re
+kml = urllib.request.urlopen(urllib.request.Request(KML, headers={'User-Agent': 'Mozilla/5.0'}), timeout=120).read().decode('utf-8')
+rings = []
+for blk in re.findall(r'<coordinates>(.*?)</coordinates>', kml, re.S):
+    pts = [tuple(map(float, t.split(',')[:2])) for t in blk.split() if ',' in t]
+    if len(pts) >= 4: rings.append(pts)
+_s = osr.SpatialReference(); _s.ImportFromEPSG(4326); _s.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+_u = osr.SpatialReference(); _u.ImportFromEPSG(32634)
+_t = osr.CoordinateTransformation(_s, _u)
+rings_u = [[_t.TransformPoint(x, y)[:2] for x, y in r] for r in rings]
+allx = [p[0] for r in rings_u for p in r]; ally = [p[1] for r in rings_u for p in r]
+X0 = int(min(allx) // 10 * 10 - 200); X1 = int(max(allx) // 10 * 10 + 210)
+Y0 = int(min(ally) // 10 * 10 - 200); Y1 = int(max(ally) // 10 * 10 + 210)
+X0 -= (X0 - 399960) % 10; Y1 += (4900020 - Y1) % 10
 W, H = (X1 - X0) // 10, (Y1 - Y0) // 10
 MIN_CELLS = 60
 s3 = boto3.client('s3', endpoint_url='https://eodata.dataspace.copernicus.eu',
@@ -38,7 +52,20 @@ def window(path, alg='near'):
     gdal.Unlink('/vsimem/w.tif')
     return a, nd
 
-prov = {'window_32634': [X0, Y0, X1, Y1], 'min_core_cells_10m': MIN_CELLS, 'gra': {}, 'vpp': {}}
+prov = {'window_32634': [X0, Y0, X1, Y1], 'min_core_cells_10m': MIN_CELLS, 'gra': {}, 'vpp': {},
+        'granica': {'izvor': KML, 'prstenova': len(rings), 'sha256': hashlib.sha256(kml.encode()).hexdigest()}}
+from osgeo import ogr
+_ds = gdal.GetDriverByName('MEM').Create('', W, H, 1, gdal.GDT_Byte)
+_ds.SetGeoTransform((X0, 10, 0, Y1, 0, -10)); _ds.SetProjection(_u.ExportToWkt())
+_m = ogr.GetDriverByName('Memory').CreateDataSource('g'); _l = _m.CreateLayer('g', _u)
+for r in rings_u:
+    ring = ogr.Geometry(ogr.wkbLinearRing)
+    for x, y in r: ring.AddPoint_2D(x, y)
+    ring.CloseRings(); poly = ogr.Geometry(ogr.wkbPolygon); poly.AddGeometry(ring)
+    f = ogr.Feature(_l.GetLayerDefn()); f.SetGeometry(poly); _l.CreateFeature(f)
+gdal.RasterizeLayer(_ds, [1], _l, burn_values=[1])
+PIO = _ds.ReadAsArray() == 1
+print('window', X0, Y0, X1, Y1, 'pio cells', int(PIO.sum()), flush=True)
 
 # 1) travnjak svih godina
 grass = np.ones((H, W), bool)
@@ -59,7 +86,7 @@ dem, _ = window(dem_url, 'bilinear')
 prov['dem'] = {'source': 'Copernicus DEM GLO-30 (AWS Open Data)', 'tile': 'N44_00_E020_00', 'resample': 'bilinear 10 m'}
 
 # 3) krpe
-core = ndimage.binary_erosion(grass, iterations=1)
+core = ndimage.binary_erosion(grass, iterations=1) & PIO
 lab, nlab = ndimage.label(core)
 sizes = np.bincount(lab.ravel())
 keep = [i for i in range(1, nlab + 1) if sizes[i] >= MIN_CELLS]
@@ -118,3 +145,4 @@ with open(out_csv, 'w', newline='', encoding='utf-8') as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 json.dump(prov, open(out_json, 'w'), ensure_ascii=False, indent=1)
 print('rows', len(rows))
+json.dump({'prstenovi_lonlat': rings}, open(out_json.with_name('granica-pio.json'), 'w'))
