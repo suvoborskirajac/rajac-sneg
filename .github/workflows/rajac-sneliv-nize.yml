@@ -1,0 +1,38 @@
+name: RVRI Близанац - nize livade (GRA + SOSD + DEM)
+on:
+  workflow_dispatch:
+  push:
+    branches: [laboratorija-proba]
+    paths: [proba/sneliv-nize.json]
+permissions:
+  contents: write
+jobs:
+  nize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Instalacija
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-gdal python3-numpy python3-boto3 python3-scipy
+      - name: Nize livade
+        env:
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
+        run: |
+          mkdir -p out
+          /usr/bin/python3 -u analiza/sneliv01/nize_livade.py analiza/sneliv01/izvori out/nize-livade.csv out/nize-livade.json
+      - name: Upis u granu sneliv-rezultati
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 -b sneliv-rezultati "$URL" /tmp/rb
+          mkdir -p /tmp/rb/rezultati/nize-livade && cp -r out/. /tmp/rb/rezultati/nize-livade/
+          cd /tmp/rb && git config user.name "rajac-sneliv" && git config user.email "actions@users.noreply.github.com"
+          git add rezultati && git commit -q -m "Близанац: nize livade (run ${GITHUB_RUN_ID})" || true
+          git push -q origin HEAD:sneliv-rezultati
