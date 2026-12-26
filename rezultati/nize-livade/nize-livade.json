@@ -1,9 +1,9 @@
 {
  "window_32634": [
-  432240,
-  4885400,
-  444260,
-  4893400
+  433040,
+  4886210,
+  443450,
+  4889890
  ],
  "min_core_cells_10m": 60,
  "gra": {
@@ -129,6 +129,11 @@
     "sha256": "80c201c73e018b36003a502a08c126c7ba76d8f50204bfa685cb40b95b8f256d"
    }
   }
+ },
+ "granica": {
+  "izvor": "https://www.google.com/maps/d/u/0/kml?forcekml=1&mid=1_BVwNjOoX3syNvJMWNA6PlvKOoqpH_Y",
+  "prstenova": 17,
+  "sha256": "d8d7e3f6780573d865d7eba513978add8fa5fadf0ff6294b953dc71d053998dd"
  },
  "dem": {
   "source": "Copernicus DEM GLO-30 (AWS Open Data)",
