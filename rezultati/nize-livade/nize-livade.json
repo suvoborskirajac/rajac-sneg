@@ -1,0 +1,138 @@
+{
+ "window_32634": [
+  432240,
+  4885400,
+  444260,
+  4893400
+ ],
+ "min_core_cells_10m": 60,
+ "gra": {
+  "2017": {
+   "product": "CLMS_HRLVLCC_GRA_S2017_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2017/01/01/CLMS_HRLVLCC_GRA_S2017_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2017_R10m_E51N23_03035_V01_R01.tif",
+   "sha256": "5c7281d463f6a145e974498c75607d8bffcc047bf05bb6986205941e1fad3104"
+  },
+  "2018": {
+   "product": "CLMS_HRLVLCC_GRA_S2018_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2018/01/01/CLMS_HRLVLCC_GRA_S2018_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2018_R10m_E51N23_03035_V01_R01.tif",
+   "sha256": "afeac867b3938a64a87f085c5658594420890bc94c9b24dc93c1252dc09ebcb8"
+  },
+  "2019": {
+   "product": "CLMS_HRLVLCC_GRA_S2019_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2019/01/01/CLMS_HRLVLCC_GRA_S2019_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2019_R10m_E51N23_03035_V01_R01.tif",
+   "sha256": "9e45bbac8e7676b6143c762bbf44ea4a4cea64e399ef7d6f5f70f7c7bd280a8f"
+  },
+  "2020": {
+   "product": "CLMS_HRLVLCC_GRA_S2020_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2020/01/01/CLMS_HRLVLCC_GRA_S2020_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2020_R10m_E51N23_03035_V01_R01.tif",
+   "sha256": "9e1e4b1f641d95298709de8f6cea945b97b7a12ee59a0210c510684514297680"
+  },
+  "2021": {
+   "product": "CLMS_HRLVLCC_GRA_S2021_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2021/01/01/CLMS_HRLVLCC_GRA_S2021_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2021_R10m_E51N23_03035_V01_R01.tif",
+   "sha256": "fa770f82a1007eb983de54e0da5085dae87e6af6ba8338c2e33bc74f5616f261"
+  },
+  "2022": {
+   "product": "CLMS_HRLVLCC_GRA_S2022_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2022/01/01/CLMS_HRLVLCC_GRA_S2022_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2022_R10m_E51N23_03035_V01_R01.tif",
+   "sha256": "49fa8171236d4149b5267a459ffb5c137606f0f05abbd7385d0e529c0aa51528"
+  },
+  "2023": {
+   "product": "CLMS_HRLVLCC_GRA_S2023_R10m_E51N23_03035_V01_R01",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2023/01/01/CLMS_HRLVLCC_GRA_S2023_R10m_E51N23_03035_V01_R01/CLMS_HRLVLCC_GRA_S2023_R10m_E51N23_03035_V01_R01.tif",
+   "sha256": "e0b27aa80d385eafa87c328b50944fb07cf0aea6ae88a1db0261b3b20d8208ad"
+  },
+  "2024": {
+   "product": "CLMS_HRLVLCC_GRA_S2024_R10m_E51N23_03035_V01_R00",
+   "key": "CLMS/landcover_landuse/grassland_and_herbaceous/clms_vlcc_grassland_europe_10m_yearly_v1/2024/01/01/CLMS_HRLVLCC_GRA_S2024_R10m_E51N23_03035_V01_R00/CLMS_HRLVLCC_GRA_S2024_R10m_E51N23_03035_V01_R00.tif",
+   "sha256": "d82df6ee2e225137715fef8914f08b784126a750c518a8aa74526da65532e8a9"
+  }
+ },
+ "vpp": {
+  "2017": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2017/01/01/VPP_2017_S2_T34TDP-010m_V101_SEASON1_SOSD/VPP_2017_S2_T34TDP-010m_V101_s1_SOSD.tif",
+    "sha256": "c1ee30a9cd87c00dec9a5be2148d75da89e0958f40f456da94aa3989fd976e60"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2017/01/01/VPP_2017_S2_T34TDP-010m_V101_SEASON1_QFLAG/VPP_2017_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+    "sha256": "42780ec2a3fe0b404a854984bf17be18a743d4294eca0dbd934d64bc989f9fb9"
+   }
+  },
+  "2018": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_SOSD/VPP_2018_S2_T34TDP-010m_V101_s1_SOSD.tif",
+    "sha256": "8a0f06889c2f39a136da1248b85eb99ccc5001ad8439d20ced5c573b689fecd8"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2018/01/01/VPP_2018_S2_T34TDP-010m_V101_SEASON1_QFLAG/VPP_2018_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+    "sha256": "535a297cbfa7fdfb648f74efd74d0292d918fb40d5080719f9fa39c88cad83cf"
+   }
+  },
+  "2019": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2019/01/01/VPP_2019_S2_T34TDP-010m_V101_SEASON1_SOSD/VPP_2019_S2_T34TDP-010m_V101_s1_SOSD.tif",
+    "sha256": "a81435c689418a8331f69d272600bddc44bf6b18fb9ecc776f5573d3c120846c"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2019/01/01/VPP_2019_S2_T34TDP-010m_V101_SEASON1_QFLAG/VPP_2019_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+    "sha256": "39762b12db89dee50cdd0f28eba35a39f742068ebb7276d43a9b5297c9f8bb25"
+   }
+  },
+  "2020": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2020/01/01/VPP_2020_S2_T34TDP-010m_V101_SEASON1_SOSD/VPP_2020_S2_T34TDP-010m_V101_s1_SOSD.tif",
+    "sha256": "a6d31d98b4b30488ff2fbb3f8d608152ed7666cc3f503145b74266d302c8f5c1"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2020/01/01/VPP_2020_S2_T34TDP-010m_V101_SEASON1_QFLAG/VPP_2020_S2_T34TDP-010m_V101_s1_QFLAG.tif",
+    "sha256": "fdb68801607336e45bbfd463b3db5b77918462e806624fd931aa058eaae41ea9"
+   }
+  },
+  "2021": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2021/01/01/VPP_2021_S2_T34TDP-010m_V105_SEASON1_SOSD/VPP_2021_S2_T34TDP-010m_V105_s1_SOSD.tif",
+    "sha256": "701da1564bb768ed1da65c348b643ae48da5ffd37936c8aa9523799aac3f1532"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2021/01/01/VPP_2021_S2_T34TDP-010m_V105_SEASON1_QFLAG/VPP_2021_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+    "sha256": "6a2938e3428cda2cafd0d48fb7409d24457274e0ecf2832a1ee0384fa67fb379"
+   }
+  },
+  "2022": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_SOSD/VPP_2022_S2_T34TDP-010m_V105_s1_SOSD.tif",
+    "sha256": "36d4a6504ac046cd4a3584483b8d9416a0203d3b2bd2241180fcfef54d5e2e4f"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2022/01/01/VPP_2022_S2_T34TDP-010m_V105_SEASON1_QFLAG/VPP_2022_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+    "sha256": "d8c9c49619249ded2edbb1065ee1b437ab8454ac79b55554caabb7b7689157fd"
+   }
+  },
+  "2023": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2023/01/01/VPP_2023_S2_T34TDP-010m_V105_SEASON1_SOSD/VPP_2023_S2_T34TDP-010m_V105_s1_SOSD.tif",
+    "sha256": "7f5d8621a4cf14222be3bf022d0c54f512e7ad835233f8c95e7bbb1ae84466cc"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2023/01/01/VPP_2023_S2_T34TDP-010m_V105_SEASON1_QFLAG/VPP_2023_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+    "sha256": "731d9faaff68a832b6092724433dec2400c7d7047ae626bfaf2846e361c5f316"
+   }
+  },
+  "2024": {
+   "SOSD": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1/2024/01/01/VPP_2024_S2_T34TDP-010m_V105_SEASON1_SOSD/VPP_2024_S2_T34TDP-010m_V105_s1_SOSD.tif",
+    "sha256": "b515248e55dcd40ec2a1a440462fa26e0eaa6f3bf85d8e1c3784b290b9787f38"
+   },
+   "QFLAG": {
+    "key": "CLMS/bio-geophysical/vegetation_phenology_and_productivity_parameters/clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1/2024/01/01/VPP_2024_S2_T34TDP-010m_V105_SEASON1_QFLAG/VPP_2024_S2_T34TDP-010m_V105_s1_QFLAG.tif",
+    "sha256": "80c201c73e018b36003a502a08c126c7ba76d8f50204bfa685cb40b95b8f256d"
+   }
+  }
+ },
+ "dem": {
+  "source": "Copernicus DEM GLO-30 (AWS Open Data)",
+  "tile": "N44_00_E020_00",
+  "resample": "bilinear 10 m"
+ }
+}
