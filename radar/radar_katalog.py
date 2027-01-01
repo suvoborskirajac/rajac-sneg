@@ -93,3 +93,45 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def legenda_i_vrednosti(prefix_primer):
+    """Legenda SSC/SSC-QA (clr, qml) i vrednosti piksela u okviru PIO za jedan proizvod."""
+    import boto3, tempfile
+    from botocore.config import Config
+    s3 = boto3.client('s3', endpoint_url='https://eodata.dataspace.copernicus.eu',
+                      aws_access_key_id=os.environ['CDSE_ACCESS_KEY'].strip(),
+                      aws_secret_access_key=os.environ['CDSE_SECRET_KEY'].strip(), region_name='default',
+                      config=Config(signature_version='s3v4', s3={'addressing_style': 'path'}))
+    pref = prefix_primer.rstrip('/')
+    ime = pref.rsplit('/', 1)[-1]
+    out = {}
+    for f in ('clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2_ssc.clr', 'clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2_ssc-qa.clr',
+              'clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2_ssc.qml', 'clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2_ssc-qa.qml'):
+        try:
+            out[f] = s3.get_object(Bucket='eodata', Key=pref + '/' + f)['Body'].read(20000).decode('utf-8', 'replace')
+        except Exception as e:
+            out[f] = type(e).__name__
+    import numpy as np
+    import rasterio
+    from rasterio.windows import from_bounds
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, 32634, always_xy=True)
+    x0, y0 = tr.transform(20.152466, 44.118551)
+    x1, y1 = tr.transform(20.304077, 44.167564)
+    for sloj in ('SSC.tif', 'SSC-QA.tif'):
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, sloj)
+            s3.download_file('eodata', pref + '/' + ime + '_' + sloj, p)
+            with rasterio.open(p) as d:
+                w = from_bounds(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), transform=d.transform)
+                a = d.read(1, window=w.round_offsets().round_lengths())
+                vals, cnt = np.unique(a, return_counts=True)
+                out[sloj] = {'crs': str(d.crs), 'transform': list(d.transform)[:6], 'shape': d.shape, 'dtype': d.dtypes[0],
+                             'nodata': d.nodata, 'okvir_pio': dict(zip([int(v) for v in vals], [int(c) for c in cnt]))}
+    return out
+
+
+if __name__ == '__main__' and os.environ.get('RADAR_LEGENDA'):
+    primer = os.environ['RADAR_LEGENDA'].removeprefix('s3://').lstrip('/').removeprefix('eodata/')
+    print(json.dumps(legenda_i_vrednosti(primer), ensure_ascii=False, indent=1))
