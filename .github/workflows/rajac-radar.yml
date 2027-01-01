@@ -1,5 +1,8 @@
 name: RAJAC - Radarski sneg (Sentinel-1 WDS)
 on:
+  # Svakog dana posle operativnog toka (07:23 UTC): radarske karte i katalog na server, privatno (javno/).
+  schedule:
+    - cron: '53 7 * * *'
   # Probna izvrsenja: izmena radar/zadatak.json na grani radar-proba ({"mode": "katalog|obrada|server", "dana": N}).
   push:
     branches: [radar-proba]
@@ -41,6 +44,7 @@ jobs:
           IN_DANA: ${{ inputs.dana }}
         run: |
           MODE="$IN_MODE"; DANA="$IN_DANA"
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then MODE=server; fi
           if [ -z "$MODE" ] && [ -f radar/zadatak.json ]; then
             MODE=$(python -c "import json;print(json.load(open('radar/zadatak.json')).get('mode','katalog'))")
             DANA=$(python -c "import json;print(int(json.load(open('radar/zadatak.json')).get('dana',60)))")
