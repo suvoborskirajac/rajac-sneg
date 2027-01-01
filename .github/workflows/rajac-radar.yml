@@ -49,7 +49,7 @@ jobs:
             MODE=$(python -c "import json;print(json.load(open('radar/zadatak.json')).get('mode','katalog'))")
             DANA=$(python -c "import json;print(int(json.load(open('radar/zadatak.json')).get('dana',60)))")
           fi
-          case "$MODE" in katalog|obrada|server) ;; *) echo "::error::Nepoznat mode"; exit 1;; esac
+          case "$MODE" in katalog|obrada|server|dijagnoza) ;; *) echo "::error::Nepoznat mode"; exit 1;; esac
           case "$DANA" in ''|*[!0-9]*) DANA=60;; esac
           echo "MODE=$MODE" >> "$GITHUB_ENV"; echo "DANA=$DANA" >> "$GITHUB_ENV"
       - name: Zavisnosti
@@ -62,8 +62,11 @@ jobs:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
         run: python radar/radar_katalog.py "$DANA"
+      - name: Dijagnoza kataloga
+        if: env.MODE == 'dijagnoza'
+        run: python -u radar/dijagnoza.py 2026-11-25
       - name: Obrada radarskih snimaka
-        if: env.MODE != 'katalog'
+        if: env.MODE != 'katalog' && env.MODE != 'dijagnoza'
         env:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
