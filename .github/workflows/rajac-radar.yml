@@ -1,19 +1,19 @@
-name: RAJAC - Radarski sneg (Sentinel-1 SWS/WDS)
+name: RAJAC - Radarski sneg (Sentinel-1 WDS)
 on:
-  # Probna izvrsenja: izmena radar/zadatak.json na grani radar-proba.
+  # Probna izvrsenja: izmena radar/zadatak.json na grani radar-proba ({"mode": "katalog|obrada|server", "dana": N}).
   push:
     branches: [radar-proba]
     paths: ['radar/zadatak.json']
   workflow_dispatch:
     inputs:
       mode:
-        description: 'katalog = samo popis radarskih proizvoda i slojeva, bez preuzimanja'
+        description: 'katalog = samo popis; obrada = karte u GitHub artefakt; server = karte i katalog na piorajac.rs (privatno, javno/)'
         required: true
         default: katalog
         type: choice
-        options: [katalog]
+        options: [katalog, obrada, server]
       dana:
-        description: 'Koliko dana unazad'
+        description: 'Za katalog: koliko dana unazad'
         required: false
         default: '60'
         type: string
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   radar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       PYTHONUTF8: '1'
     steps:
@@ -35,29 +35,50 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Zadatak
+        env:
+          IN_MODE: ${{ inputs.mode }}
+          IN_DANA: ${{ inputs.dana }}
+        run: |
+          MODE="$IN_MODE"; DANA="$IN_DANA"
+          if [ -z "$MODE" ] && [ -f radar/zadatak.json ]; then
+            MODE=$(python -c "import json;print(json.load(open('radar/zadatak.json')).get('mode','katalog'))")
+            DANA=$(python -c "import json;print(int(json.load(open('radar/zadatak.json')).get('dana',60)))")
+          fi
+          case "$MODE" in katalog|obrada|server) ;; *) echo "::error::Nepoznat mode"; exit 1;; esac
+          case "$DANA" in ''|*[!0-9]*) DANA=60;; esac
+          echo "MODE=$MODE" >> "$GITHUB_ENV"; echo "DANA=$DANA" >> "$GITHUB_ENV"
       - name: Zavisnosti
         run: |
-          python -m pip install --only-binary=:all: requests==2.34.2 boto3==1.45.0 numpy==2.5.5 rasterio==1.5.2 pyproj==3.8.0
+          python -m pip install --only-binary=:all: requests==2.34.2 boto3==1.45.0 numpy==2.5.5 rasterio==1.5.2 shapely==2.2.0 pyproj==3.8.0 pillow
+          python -m zipfile -e rajac-ulazi.zip ulazi
       - name: Popis radarskih proizvoda
+        if: env.MODE == 'katalog'
         env:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
-          DANA: ${{ inputs.dana }}
-        run: |
-          if [ -z "$DANA" ] && [ -f radar/zadatak.json ]; then DANA=$(python -c "import json;print(int(json.load(open('radar/zadatak.json')).get('dana',60)))"); fi
-          case "$DANA" in ''|*[!0-9]*) DANA=60;; esac
-          python radar/radar_katalog.py "$DANA"
-      - name: Legenda i vrednosti jednog proizvoda
+        run: python radar/radar_katalog.py "$DANA"
+      - name: Obrada radarskih snimaka
+        if: env.MODE != 'katalog'
         env:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
         run: |
-          for P in 2026/12/21/CLMS_WSI_WDS_060m_T34TDP_20261221T162421_S1C_V200 2026/12/01/CLMS_WSI_WDS_060m_T34TDP_20261201T044531_S1C_V200; do
-            RADAR_LEGENDA="CLMS/bio-geophysical/snow_state/clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2/$P" python radar/radar_katalog.py 1 > /dev/null || true
-            RADAR_LEGENDA="CLMS/bio-geophysical/snow_state/clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2/$P" python -c "import os,sys,json;sys.argv=['x'];sys.path.insert(0,'radar');import radar_katalog as r;print(json.dumps(r.legenda_i_vrednosti(os.environ['RADAR_LEGENDA']),ensure_ascii=False,indent=1))"
-          done
+          args=(--granica ulazi/granica_radna.geojson --izlaz radar-izlaz)
+          if [ "$MODE" = "server" ]; then args+=(--server); fi
+          python -u radar/radar_tok.py "${args[@]}"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: radar-katalog-provera
-          path: radar-katalog-provera.json
+          name: radar-${{ github.run_id }}
+          path: |
+            radar-katalog-provera.json
+            radar-izlaz/
           retention-days: 14
+          if-no-files-found: ignore
