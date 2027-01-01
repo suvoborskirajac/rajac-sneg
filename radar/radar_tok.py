@@ -91,11 +91,13 @@ def preuzmi(s3, p, tmp):
 
 def granica_utm(putanja):
     from shapely.geometry import shape
-    from shapely.ops import transform, unary_union
+    from shapely.ops import unary_union
+    from shapely import transform as _t
     from pyproj import Transformer
     d = json.loads(Path(putanja).read_text(encoding='utf-8'))
     feats = d['features'] if d.get('type') == 'FeatureCollection' else [d]
-    g = transform(Transformer.from_crs(4326, 32634, always_xy=True).transform, unary_union([shape(f['geometry']) for f in feats]))
+    tr = Transformer.from_crs(4326, 32634, always_xy=True)
+    g = _t(unary_union([shape(f['geometry']) for f in feats]), lambda xy: __import__('numpy').column_stack(tr.transform(xy[:, 0], xy[:, 1])))
     require(g.is_valid and abs(g.area / 1e4 - POVRSINA_HA) < 0.05, 'Granica ne odgovara potvrdjenoj povrsini')
     return g
 
