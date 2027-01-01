@@ -26,7 +26,7 @@ def upit(vrsta, od, do):
 
 
 def s3_lista(prefix):
-    kljuc, tajna = os.environ.get('CDSE_ACCESS_KEY', ''), os.environ.get('CDSE_SECRET_KEY', '')
+    kljuc, tajna = os.environ.get('CDSE_ACCESS_KEY', '').strip(), os.environ.get('CDSE_SECRET_KEY', '').strip()
     if not kljuc or not tajna:
         return None
     import boto3
