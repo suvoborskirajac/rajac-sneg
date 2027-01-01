@@ -49,7 +49,7 @@ jobs:
             MODE=$(python -c "import json;print(json.load(open('radar/zadatak.json')).get('mode','katalog'))")
             DANA=$(python -c "import json;print(int(json.load(open('radar/zadatak.json')).get('dana',60)))")
           fi
-          case "$MODE" in katalog|obrada|server|dijagnoza) ;; *) echo "::error::Nepoznat mode"; exit 1;; esac
+          case "$MODE" in katalog|obrada|server|dijagnoza|opticka) ;; *) echo "::error::Nepoznat mode"; exit 1;; esac
           case "$DANA" in ''|*[!0-9]*) DANA=60;; esac
           echo "MODE=$MODE" >> "$GITHUB_ENV"; echo "DANA=$DANA" >> "$GITHUB_ENV"
       - name: Zavisnosti
@@ -65,8 +65,20 @@ jobs:
       - name: Dijagnoza kataloga
         if: env.MODE == 'dijagnoza'
         run: python -u radar/dijagnoza.py 2026-11-25
+      - name: Opticka karta snega
+        if: env.MODE == 'opticka'
+        env:
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
+          RAJAC_PRIJEM_KLJUC: ${{ secrets.RAJAC_PRIJEM_KLJUC }}
+          RAJAC_FTPS_HOST: ${{ secrets.RAJAC_FTPS_HOST }}
+          RAJAC_FTPS_USER: ${{ secrets.RAJAC_FTPS_USER }}
+          RAJAC_FTPS_PASSWORD: ${{ secrets.RAJAC_FTPS_PASSWORD }}
+          RAJAC_FTPS_PORT: ${{ secrets.RAJAC_FTPS_PORT }}
+          RAJAC_FTPS_ROOT: ${{ secrets.RAJAC_FTPS_ROOT }}
+        run: python -u radar/opticka_karta.py --granica ulazi/granica_radna.geojson --izlaz radar-izlaz --datumi 2026-12-13 --server
       - name: Obrada radarskih snimaka
-        if: env.MODE != 'katalog' && env.MODE != 'dijagnoza'
+        if: env.MODE != 'katalog' && env.MODE != 'dijagnoza' && env.MODE != 'opticka'
         env:
           CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
           CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
